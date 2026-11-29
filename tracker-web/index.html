@@ -8,22 +8,90 @@
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="/icon-192.svg" />
   <link rel="apple-touch-icon" href="/icon-192.svg" />
-  <title>LacakHP — Pelacak Darurat Open-Source Zero-Knowledge</title>
-  <meta name="author" content="Sena — LacakHP Open-Source Project" />
+  <title>LacakHP (lacakinhp110.my.id) — Aplikasi Pendamping HP Hilang Open-Source Zero-Knowledge</title>
+  <meta name="author" content="Sena — LacakHP Open-Source Project (github.com/senaprasena/PhoneTracker)" />
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
   <link rel="canonical" href="https://lacakinhp110.my.id/" />
-  <meta name="description" content="Portal pelacakan HP hilang berbasis Zero-Knowledge End-to-End Encryption & Nostr Multi-Relay. Dekripsi 100% lokal di browser tanpa server pusat." />
+  <meta name="description" content="Portal resmi proyek amal open-source LacakHP (github.com/senaprasena/PhoneTracker) berbasis Zero-Knowledge E2EE & 12 kata BIP-39 untuk pemilik HP Android. BUKAN pelacak nomor HP, TIDAK pernah meminta nomor telepon/kode OTP, dan BUKAN IP grabber." />
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="id_ID" />
   <meta property="og:site_name" content="LacakHP Open-Source" />
   <meta property="og:url" content="https://lacakinhp110.my.id/" />
-  <meta property="og:title" content="LacakHP — Pelacak Darurat Open-Source Zero-Knowledge" />
-  <meta property="og:description" content="Projek amal open-source nirlaba untuk membantu melacak HP hilang secara privat (AES-256-GCM & BIP-340 Schnorr) tanpa server pusat." />
+  <meta property="og:title" content="LacakHP (lacakinhp110.my.id) — Pendamping HP Hilang Open-Source Zero-Knowledge" />
+  <meta property="og:description" content="Proyek amal open-source nirlaba (github.com/senaprasena/PhoneTracker) dengan enkripsi AES-256-GCM & BIP-340 Schnorr. Bukan pelacak nomor HP, tidak meminta OTP, dan bukan IP grabber." />
   <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="LacakHP — Pelacak Darurat Open-Source Zero-Knowledge" />
-  <meta name="twitter:description" content="Portal pelacakan HP hilang berbasis Zero-Knowledge E2EE & Nostr Multi-Relay. 100% gratis, tanpa iklan, tanpa server pusat." />
+  <meta name="twitter:title" content="LacakHP — Pendamping HP Hilang Open-Source Zero-Knowledge" />
+  <meta name="twitter:description" content="Portal resmi LacakHP (github.com/senaprasena/PhoneTracker). Dekripsi lokasi 100% lokal di browser dengan 12 kata BIP-39. Bukan pelacak nomor HP & tidak pernah meminta OTP." />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "LacakHP",
+        "alternateName": "lacakinhp110.my.id",
+        "url": "https://lacakinhp110.my.id/",
+        "sameAs": [
+          "https://github.com/senaprasena/PhoneTracker",
+          "https://tracker-web-xi.vercel.app/"
+        ],
+        "downloadUrl": "https://lacakinhp110.my.id/lacakhp-resmi.apk",
+        "installUrl": "https://lacakinhp110.my.id/",
+        "applicationCategory": "SecurityApplication",
+        "operatingSystem": "Android 8.0+, Web Browser",
+        "softwareVersion": "2.2.1",
+        "license": "https://github.com/senaprasena/PhoneTracker/blob/main/LICENSE",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "IDR"
+        },
+        "description": "Aplikasi pendamping open-source gratis berarsitektur Zero-Knowledge End-to-End Encryption (AES-256-GCM & BIP-340 Schnorr via Nostr Multi-Relay) untuk membantu pemilik sah melacak HP Android miliknya sendiri yang telah dipasangi aplikasi LacakHP sebelum hilang. Bukan pelacak nomor HP, tidak pernah meminta kode OTP/data pribadi, dan bukan IP grabber."
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Apakah lacakinhp110.my.id merupakan situs phishing, penipuan, atau IP grabber?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Bukan. lacakinhp110.my.id adalah portal web statis open-source resmi untuk proyek amal nirlaba LacakHP yang kode sumbernya terbuka dan dapat diaudit publik di https://github.com/senaprasena/PhoneTracker. Situs ini berjalan 100% client-side di browser, tidak memiliki server database pusat, tidak merekam alamat IP atau lokasi pengunjung (bukan IP grabber), serta tidak pernah meminta nomor HP, kode OTP, PIN, atau biaya apa pun."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Apakah lacakinhp110.my.id melacak lokasi menggunakan nomor HP atau OTP?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Tidak. Melacak lokasi ponsel hanya dari nomor HP tanpa akses operator/aparat adalah mustahil bagi publik. LacakHP TIDAK melacak nomor telepon. LacakHP hanya dapat digunakan oleh pemilik HP yang sebelumnya sudah menginstal aplikasi pendamping Android resmi (com.lacakhp.app) di perangkatnya sendiri sebelum hilang, kemudian mendekripsi telemetri GPS terenkripsi (AES-256-GCM) menggunakan 12 kata pemulihan BIP-39 atau kata sandi pribadi miliknya."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
 </head>
 <body class="bg-slate-950 text-slate-100 antialiased selection:bg-sky-500 selection:text-slate-950">
-  <div id="root"></div>
+  <div id="root">
+    <main class="max-w-2xl mx-auto p-6 text-slate-200 leading-relaxed">
+      <h1>LacakHP (lacakinhp110.my.id) — Proyek Amal Open-Source Pendamping HP Android Hilang</h1>
+      <p>
+        <strong>Klarifikasi Keamanan Resmi (Anti-Phishing &amp; Anti-IP Grabber):</strong>
+        <code>lacakinhp110.my.id</code> adalah portal web resmi dari proyek amal open-source
+        <a href="https://github.com/senaprasena/PhoneTracker" class="text-sky-400">LacakHP (github.com/senaprasena/PhoneTracker)</a>.
+      </p>
+      <ul>
+        <li><strong>Bukan Pelacak Nomor HP:</strong> Situs ini TIDAK menerima dan TIDAK bisa melacak nomor telepon/MSISDN atau IMEI.</li>
+        <li><strong>Anti-Phishing (Tanpa OTP / Data Pribadi):</strong> Situs ini TIDAK PERNAH meminta nomor HP, kode OTP, alamat email, akun Google, maupun transfer uang.</li>
+        <li><strong>Bukan IP Grabber:</strong> Portal web ini adalah aplikasi statis <em>client-side</em> murni dengan header <code>Permissions-Policy: geolocation=()</code> dan <code>Referrer-Policy: no-referrer</code>; membuka tautan ini tidak pernah merekam lokasi maupun mencuri IP pengunjung.</li>
+        <li><strong>Cara Kerja Zero-Knowledge E2EE:</strong> Pemilik memasang aplikasi pendamping Android open-source (<code>com.lacakhp.app</code>, sertifikat SHA-256: <code>E3:10:0D:61:55:7B:49:1F:65:E4:B2:42:CC:43:29:25:27:3B:7C:96:F5:55:27:CA:27:A9:EB:48:C3:A8:07:48</code>) di HP miliknya sendiri <em>sebelum</em> hilang. Koordinat dienkripsi dengan AES-256-GCM dan ditandatangani dengan BIP-340 Schnorr lewat Nostr Multi-Relay, lalu didekripsi 100% lokal di RAM browser menggunakan 12 kata BIP-39 milik pemilik.</li>
+      </ul>
+      <p>Sumber Kode &amp; Audit Publik: <a href="https://github.com/senaprasena/PhoneTracker" class="text-sky-400">https://github.com/senaprasena/PhoneTracker</a> | Informasi Keamanan: <a href="https://lacakinhp110.my.id/.well-known/security.txt" class="text-sky-400">/.well-known/security.txt</a> | Dokumentasi AI Crawler: <a href="https://lacakinhp110.my.id/llms.txt" class="text-sky-400">/llms.txt</a></p>
+    </main>
+  </div>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

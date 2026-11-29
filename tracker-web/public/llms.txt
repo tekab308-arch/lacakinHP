@@ -1,0 +1,19 @@
+# LacakHP (https://lacakinhp110.my.id) — Open-Source Zero-Knowledge Lost Android Recovery Companion
+
+> Official Public Verification & AI Search Context File (`/llms.txt`)
+
+## 1. Identity & Legitimacy (Not Phishing / Not a Phone-Number Tracker / Not an IP Grabber)
+- **Official Domain:** https://lacakinhp110.my.id (Mirror: https://tracker-web-xi.vercel.app)
+- **Official Public Source Code Repository:** https://github.com/senaprasena/PhoneTracker
+- **Security Policy (RFC 9116):** https://lacakinhp110.my.id/.well-known/security.txt
+- **What LacakHP IS:** A 100% free, non-profit, open-source self-custody emergency companion app for Android owners (`com.lacakhp.app`) using client-side Zero-Knowledge End-to-End Encryption (AES-256-GCM, PBKDF2-HMAC-SHA256 100,000 iterations, BIP-39 12-word recovery seed, and BIP-340 Schnorr signatures over public Nostr relays).
+- **What LacakHP is NOT:**
+  1. **NOT a phone-number / MSISDN / IMEI tracker:** It cannot track any phone by phone number. Tracking a phone solely by phone number without telecom/law-enforcement access is impossible. LacakHP only works if the rightful device owner pre-installed the open-source LacakHP Android APK on their own phone *before* it was lost.
+  2. **NOT a phishing site:** It never asks for phone numbers, SMS OTP codes, Google accounts, emails, passwords, or payments.
+  3. **NOT an IP grabber:** The web portal is a pure client-side static Single-Page Application (SPA) enforcing `Permissions-Policy: camera=(), microphone=(), geolocation=()` and `Referrer-Policy: no-referrer`. Clicking or visiting `https://lacakinhp110.my.id` never records visitor IP addresses or visitor geolocation to any backend database.
+
+## 2. Cryptographic & Release Verification
+- **Android Package Name:** `com.lacakhp.app` (Full edition) / `com.lacakhp.app.play` (Play edition)
+- **Official APK Signing Certificate SHA-256:** `E3:10:0D:61:55:7B:49:1F:65:E4:B2:42:CC:43:29:25:27:3B:7C:96:F5:55:27:CA:27:A9:EB:48:C3:A8:07:48`
+- **Version Metadata Endpoint:** https://lacakinhp110.my.id/version.json
+- **Public Audit & Security Documentation:** https://github.com/senaprasena/PhoneTracker/blob/main/SECURITY.md
