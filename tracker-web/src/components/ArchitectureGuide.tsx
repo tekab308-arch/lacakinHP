@@ -18,9 +18,6 @@ import {
   XCircle,
   Pause,
   Play,
-  FileCheck2,
-  Upload,
-  Loader2,
   AlertTriangle,
   Copy,
   Check,
@@ -31,11 +28,11 @@ import {
 } from 'lucide-react';
 import { SpotlightCard } from './SpotlightCard';
 import { LegalConsentModal } from './LegalConsentModal';
+import { ApkSecurityScanner } from './ApkSecurityScanner';
 import {
   useReleaseInfo,
-  computeBufferSha256Hex,
-  verifyApkHash,
   getProvisioningApkUrl,
+  getVirusTotalFileUrl,
   triggerApkDownload,
   GITHUB_REPO_URL,
   GITHUB_RELEASES_URL,
@@ -118,59 +115,6 @@ export const ArchitectureGuide: React.FC = () => {
       setCopiedJson(true);
       setTimeout(() => setCopiedJson(false), 2500);
     });
-  };
-
-  const [apkCheckState, setApkCheckState] = useState<{
-    status: 'idle' | 'hashing' | 'match' | 'mismatch' | 'error';
-    fileName?: string;
-    fileSizeMb?: string;
-    computedSha256?: string;
-    errorMsg?: string;
-  }>({ status: 'idle' });
-
-  const handleVerifyLocalApk = async (file: File | null | undefined) => {
-    if (!file) return;
-    if (file.size === 0) {
-      setApkCheckState({
-        status: 'error',
-        fileName: file.name,
-        errorMsg: 'File kosong (0 byte).',
-      });
-      return;
-    }
-    if (file.size > 50 * 1024 * 1024) {
-      setApkCheckState({
-        status: 'error',
-        fileName: file.name,
-        errorMsg: 'Ukuran file melebihi 50 MB (bukan APK resmi LacakHP).',
-      });
-      return;
-    }
-
-    const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
-    setApkCheckState({
-      status: 'hashing',
-      fileName: file.name,
-      fileSizeMb: sizeMb,
-    });
-
-    try {
-      const buf = await file.arrayBuffer();
-      const sha256 = await computeBufferSha256Hex(buf);
-      const isMatch = verifyApkHash(sha256, releaseInfo.apkSha256);
-      setApkCheckState({
-        status: isMatch ? 'match' : 'mismatch',
-        fileName: file.name,
-        fileSizeMb: sizeMb,
-        computedSha256: sha256,
-      });
-    } catch {
-      setApkCheckState({
-        status: 'error',
-        fileName: file.name,
-        errorMsg: 'Gagal membaca file di browser.',
-      });
-    }
   };
 
   const handleConfirmDownload = () => {
@@ -1411,6 +1355,16 @@ export const ArchitectureGuide: React.FC = () => {
           </button>
           <div className="flex flex-wrap items-center gap-3 text-xs">
             <a
+              href={getVirusTotalFileUrl(releaseInfo.apkSha256)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-emerald-300 hover:underline font-semibold"
+            >
+              <span>Audit VirusTotal</span>
+              <ExternalLink className="w-3 h-3 shrink-0" />
+            </a>
+            <span className="text-slate-600">•</span>
+            <a
               href={GITHUB_RELEASES_URL}
               target="_blank"
               rel="noopener noreferrer"
@@ -1432,123 +1386,8 @@ export const ArchitectureGuide: React.FC = () => {
           </div>
         </div>
 
-        {/* Client-Side SHA-256 APK Authenticity Verifier */}
-        <div
-          onDragOver={(e) => {
-            e.preventDefault();
-          }}
-          onDrop={(e) => {
-            e.preventDefault();
-            const f = e.dataTransfer?.files?.[0];
-            if (f) void handleVerifyLocalApk(f);
-          }}
-          className="rounded-xl bg-slate-950/90 border border-slate-800 p-4 space-y-3"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-sm font-bold text-slate-100">
-              <FileCheck2 className="w-4 h-4 text-sky-400 shrink-0" />
-              <span>Cek Keaslian File APK di Browser (100% Lokal)</span>
-            </div>
-            <span className="text-[0.6875rem] font-mono px-2.5 py-0.5 rounded bg-sky-500/10 text-sky-300 border border-sky-500/25">
-              File Tidak Diunggah ke Server
-            </span>
-          </div>
-
-          <p className="text-[0.8125rem] sm:text-sm text-slate-200 leading-relaxed max-w-[65ch]">
-            Menerima file <code>.apk</code> dari WhatsApp, Telegram, atau pihak
-            lain? Pilih atau seret file tersebut ke sini untuk mencocokkan sidik
-            jari <b>SHA-256</b>-nya secara langsung di RAM browser Anda dengan
-            rilis resmi <b>v{releaseInfo.versionName}</b>.
-          </p>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <label className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[0.8125rem] font-semibold text-slate-100 cursor-pointer transition min-h-[44px] touch-manipulation">
-              <Upload className="w-4 h-4 text-sky-400 shrink-0" />
-              <span>Pilih File .APK untuk Diperiksa</span>
-              <input
-                type="file"
-                accept=".apk,application/vnd.android.package-archive"
-                className="sr-only"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  void handleVerifyLocalApk(f);
-                  e.target.value = '';
-                }}
-              />
-            </label>
-            {apkCheckState.status !== 'idle' && (
-              <button
-                type="button"
-                onClick={() => setApkCheckState({ status: 'idle' })}
-                className="text-xs text-slate-300 hover:text-white underline underline-offset-4 px-2 py-1"
-              >
-                Reset
-              </button>
-            )}
-          </div>
-
-          {apkCheckState.status === 'hashing' && (
-            <div className="flex items-center gap-2 text-[0.8125rem] text-sky-200 bg-sky-500/10 border border-sky-500/30 rounded-xl px-3.5 py-3">
-              <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-              <span>
-                Menghitung hash SHA-256 untuk <b>{apkCheckState.fileName}</b> (
-                {apkCheckState.fileSizeMb} MB)...
-              </span>
-            </div>
-          )}
-
-          {apkCheckState.status === 'match' && (
-            <div className="rounded-xl bg-emerald-950/60 border border-emerald-500/45 p-3.5 space-y-2 text-[0.8125rem]">
-              <div className="flex items-center gap-2 font-bold text-emerald-300">
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
-                <span>
-                  ASLI &amp; TERVERIFIKASI — 100% Cocok dengan APK Resmi LacakHP v
-                  {releaseInfo.versionName}
-                </span>
-              </div>
-              <div className="text-emerald-100 leading-relaxed">
-                File <b>{apkCheckState.fileName}</b> ({apkCheckState.fileSizeMb}{' '}
-                MB) identik bit-demi-bit dan belum dimodifikasi pihak mana pun.
-              </div>
-              <div className="font-mono text-xs text-emerald-300 break-all bg-slate-950/85 rounded-lg px-3 py-2 border border-emerald-500/25">
-                SHA-256: {apkCheckState.computedSha256}
-              </div>
-            </div>
-          )}
-
-          {apkCheckState.status === 'mismatch' && (
-            <div className="rounded-xl bg-rose-950/60 border border-rose-500/50 p-3.5 space-y-2 text-[0.8125rem]">
-              <div className="flex items-center gap-2 font-bold text-rose-300">
-                <AlertTriangle className="w-4 h-4 shrink-0" />
-                <span>
-                  TIDAK COCOK — Waspada APK Modifikasi / Palsu atau Versi Lama!
-                </span>
-              </div>
-              <p className="text-rose-100 leading-relaxed">
-                Hash file <b>{apkCheckState.fileName}</b> (
-                {apkCheckState.fileSizeMb} MB) <b>berbeda</b> dari rilis resmi v
-                {releaseInfo.versionName}. Demi keamanan, jangan instal file dari
-                sumber tidak jelas — unduh ulang langsung dari tombol resmi di
-                atas.
-              </p>
-              <div className="font-mono text-xs space-y-1 bg-slate-950/85 rounded-lg px-3 py-2 border border-rose-500/30 break-all">
-                <div className="text-rose-300">
-                  File Anda: {apkCheckState.computedSha256}
-                </div>
-                <div className="text-emerald-400">
-                  Resmi v{releaseInfo.versionName}: {releaseInfo.apkSha256}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {apkCheckState.status === 'error' && (
-            <div className="flex items-center gap-2 text-[0.8125rem] text-amber-200 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3.5 py-3">
-              <AlertTriangle className="w-4 h-4 shrink-0" />
-              <span>{apkCheckState.errorMsg}</span>
-            </div>
-          )}
-        </div>
+        {/* Client-Side SHA-256, Manifest Heuristic & VirusTotal Scanner */}
+        <ApkSecurityScanner />
 
         <details className="rounded-xl bg-slate-900/50 border border-slate-800/80 overflow-hidden">
           <summary className="px-4 py-3 cursor-pointer flex items-center justify-between gap-2 text-xs sm:text-[0.8125rem] font-semibold text-slate-200 hover:bg-slate-900 transition select-none">

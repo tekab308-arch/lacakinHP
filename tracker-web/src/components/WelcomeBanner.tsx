@@ -22,10 +22,12 @@ import {
 } from 'lucide-react';
 import { SpotlightCard } from './SpotlightCard';
 import { LegalConsentModal } from './LegalConsentModal';
+import { ApkSecurityScanner } from './ApkSecurityScanner';
 import {
   useReleaseInfo,
   shortHexHash,
   shortCertFingerprint,
+  getVirusTotalFileUrl,
   triggerApkDownload,
   GITHUB_REPO_URL,
   GITHUB_RELEASES_URL,
@@ -93,7 +95,9 @@ export const WelcomeBanner: React.FC<WelcomeBannerProps> = ({
   onOpenArchitecture,
 }) => {
   const [collapsed, setCollapsed] = useState<boolean>(hasMagicHash);
-  const [activeDrawer, setActiveDrawer] = useState<'install' | 'contribute' | null>(null);
+  const [activeDrawer, setActiveDrawer] = useState<
+    'install' | 'scanner' | 'contribute' | null
+  >(null);
   const [isLegalModalOpen, setIsLegalModalOpen] = useState<boolean>(false);
   const releaseInfo = useReleaseInfo();
 
@@ -224,6 +228,24 @@ export const WelcomeBanner: React.FC<WelcomeBannerProps> = ({
                     <motion.button
                       whileTap={{ scale: 0.97 }}
                       type="button"
+                      onClick={() =>
+                        setActiveDrawer((prev) =>
+                          prev === 'scanner' ? null : 'scanner'
+                        )
+                      }
+                      className={`flex-1 min-w-[155px] sm:flex-initial sm:min-w-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl border text-[0.8125rem] font-semibold transition min-h-[44px] ${
+                        activeDrawer === 'scanner'
+                          ? 'bg-sky-500/15 border-sky-500/45 text-sky-200'
+                          : 'bg-slate-950/90 hover:bg-slate-800 border-slate-700/80 text-emerald-300'
+                      }`}
+                    >
+                      <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+                      <span>Cek APK &amp; VirusTotal</span>
+                    </motion.button>
+
+                    <motion.button
+                      whileTap={{ scale: 0.97 }}
+                      type="button"
                       onClick={onStartDemo}
                       className="flex-1 min-w-[140px] sm:flex-initial sm:min-w-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-950/90 hover:bg-slate-800 border border-slate-700/80 text-[0.8125rem] font-semibold text-sky-300 transition min-h-[44px]"
                     >
@@ -262,12 +284,26 @@ export const WelcomeBanner: React.FC<WelcomeBannerProps> = ({
                       <span>v{releaseInfo.versionName} • SHA-256: {shortHexHash(releaseInfo.apkSha256)}</span>
                     </span>
                     <span className="text-slate-600 hidden sm:inline">•</span>
+                    <a
+                      href={getVirusTotalFileUrl(releaseInfo.apkSha256)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-emerald-300 hover:underline font-sans font-semibold"
+                    >
+                      <span>Laporan VirusTotal</span>
+                      <ExternalLink className="w-3 h-3 shrink-0" />
+                    </a>
+                    <span className="text-slate-600 hidden sm:inline">•</span>
                     <button
                       type="button"
-                      onClick={onOpenArchitecture}
+                      onClick={() =>
+                        setActiveDrawer((prev) =>
+                          prev === 'scanner' ? null : 'scanner'
+                        )
+                      }
                       className="text-sky-300 hover:underline font-sans font-medium"
                     >
-                      Verifikasi Keaslian APK
+                      Pemindai APK Anti-Hirudo
                     </button>
                     <span className="text-slate-600 hidden sm:inline">•</span>
                     <span className="text-slate-400 font-sans">
@@ -407,6 +443,21 @@ export const WelcomeBanner: React.FC<WelcomeBannerProps> = ({
                             </div>
                           </details>
                         </div>
+                      </div>
+                    </motion.div>
+                  )}
+
+                  {activeDrawer === 'scanner' && (
+                    <motion.div
+                      key="drawer-scanner"
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      exit={{ opacity: 0, height: 0 }}
+                      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                      className="overflow-hidden"
+                    >
+                      <div className="pt-4 mt-4 border-t border-slate-800/80">
+                        <ApkSecurityScanner />
                       </div>
                     </motion.div>
                   )}

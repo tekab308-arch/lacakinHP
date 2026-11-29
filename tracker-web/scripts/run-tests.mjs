@@ -209,6 +209,46 @@ try {
     releaseMod.getProvisioningApkUrl('https://github.com/tekab308-arch/lacakinHP/releases/download/v2.6/lacakhp-resmi.apk'),
     'https://github.com/tekab308-arch/lacakinHP/releases/download/v2.6/lacakhp-resmi.apk'
   );
+  assert.equal(
+    releaseMod.getVirusTotalFileUrl(releaseMod.DEFAULT_RELEASE_INFO.apkSha256),
+    `https://www.virustotal.com/gui/file/${releaseMod.DEFAULT_RELEASE_INFO.apkSha256}`
+  );
+
+  // 6b. Client-side APK ZIP & AndroidManifest.xml heuristic inspector (Anti-Hirudo / Anti-RAT check)
+  const officialApkPath = path.join(rootDir, 'public/lacakhp-resmi.apk');
+  if (fs.existsSync(officialApkPath)) {
+    const apkBytes = fs.readFileSync(officialApkPath);
+    const apkArrayBuf = apkBytes.buffer.slice(
+      apkBytes.byteOffset,
+      apkBytes.byteOffset + apkBytes.byteLength
+    );
+    const inspected = await releaseMod.inspectApkBuffer(apkArrayBuf);
+    assert.equal(inspected.isValidZip, true, 'Official APK must be a valid ZIP archive');
+    assert.equal(inspected.hasManifest, true, 'Official APK must contain AndroidManifest.xml');
+    assert.equal(inspected.packageName, 'com.lacakhp.app', 'Official APK package name must be com.lacakhp.app');
+    assert.equal(inspected.hasAccessibilityService, false, 'Official APK must NOT request AccessibilityService (Hirudo indicator)');
+    assert.equal(
+      inspected.permissions.includes('android.permission.BIND_ACCESSIBILITY_SERVICE'),
+      false,
+      'Official APK must NOT request BIND_ACCESSIBILITY_SERVICE'
+    );
+    assert.equal(
+      inspected.permissions.includes('android.permission.REQUEST_DELETE_PACKAGES'),
+      false,
+      'Official APK must NOT request REQUEST_DELETE_PACKAGES'
+    );
+    assert.equal(
+      inspected.permissions.includes('android.permission.READ_SMS'),
+      false,
+      'Official APK must NOT request READ_SMS inbox reading permission'
+    );
+    assert.equal(
+      inspected.permissions.includes('android.permission.BIND_DEVICE_ADMIN'),
+      true,
+      'Official APK must declare BIND_DEVICE_ADMIN'
+    );
+    assert.deepEqual(inspected.nestedApks, [], 'Official APK must not hide nested dropper APKs');
+  }
 
   // 7. Official BIP-340 Schnorr Test Vectors + NIP-01 Event Anti-Tamper Verification
   const bip340Vec0Ok = await cryptoMod.verifySchnorrBip340(
