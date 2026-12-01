@@ -602,3 +602,90 @@ export function pointsToGpx(points: DecryptedLocationPoint[], deviceId: string):
     '</gpx>',
   ].join('\n');
 }
+
+function publishToSingleRelay(
+  relayUrl: string,
+  events: RawNostrEvent[]
+): Promise<boolean> {
+  return new Promise((resolve) => {
+    let settled = false;
+    let ws: WebSocket | null = null;
+    const expected = new Set(events.map((e) => e.id));
+    const acked = new Set<string>();
+
+    const finish = (ok: boolean) => {
+      if (settled) return;
+      settled = true;
+      try {
+        ws?.close();
+      } catch {
+        // Ignore close error
+      }
+      resolve(ok);
+    };
+
+    try {
+      ws = new WebSocket(relayUrl);
+    } catch {
+      finish(false);
+      return;
+    }
+
+    const timer = setTimeout(() => finish(acked.size > 0), 4500);
+
+    ws.onopen = () => {
+      for (const ev of events) {
+        ws?.send(JSON.stringify(['EVENT', ev]));
+      }
+    };
+
+    ws.onmessage = (msg) => {
+      try {
+        const arr = JSON.parse(String(msg.data ?? ''));
+        if (arr[0] === 'OK' && expected.has(arr[1]) && arr[2] === true) {
+          acked.add(arr[1]);
+          if (acked.size >= expected.size) {
+            clearTimeout(timer);
+            finish(true);
+          }
+        }
+      } catch {
+        // Ignore malformed frame
+      }
+    };
+
+    ws.onerror = () => {
+      clearTimeout(timer);
+      finish(false);
+    };
+  });
+}
+
+export async function publishSignedEventsToRelays(
+  relays: string[],
+  events: RawNostrEvent[],
+  extraFallbackRelays: string[] = []
+): Promise<{ okCount: number; totalRelays: number }> {
+  const primary = Array.from(new Set(relays)).filter(Boolean);
+  const primaryResults = await Promise.all(
+    primary.map((url) => publishToSingleRelay(url, events))
+  );
+  let okCount = primaryResults.filter(Boolean).length;
+  let totalRelays = primary.length;
+
+  if (okCount < 2) {
+    const primarySet = new Set(primary);
+    const backups = Array.from(
+      new Set([...FALLBACK_RELAYS, ...extraFallbackRelays])
+    ).filter((u) => !primarySet.has(u));
+    if (backups.length > 0) {
+      const backupResults = await Promise.all(
+        backups.slice(0, 3).map((url) => publishToSingleRelay(url, events))
+      );
+      okCount += backupResults.filter(Boolean).length;
+      totalRelays += Math.min(backups.length, 3);
+    }
+  }
+
+  return { okCount, totalRelays };
+}

@@ -374,7 +374,49 @@ try {
   assert.equal(svgOut.viewBoxSize, 73);
   assert.ok(svgOut.pathD.startsWith('M4,4h1v1h-1z'));
 
-  console.log('✓ All tracker-web checks passed (crypto v1/v2 + AES-GCM + BIP-340 Schnorr NIP-01 + filterCoarseJumps + CSV/GPX + QR Provisioning + Web Security + APK Verifier)');
+  // Remote BLE Command (Web -> Android Nostr) E2EE + BIP-340 Schnorr signing verification
+  const cmdEvV2 = await cryptoMod.encryptAndSignNostrCommand(
+    'Samsung-SM-A217F-Test',
+    'kucing lucu 2026',
+    'BLE_ON',
+    'v2',
+    1700000000000
+  );
+  assert.equal(cmdEvV2.kind, 30078);
+  assert.equal(cmdEvV2.pubkey, dualA.v2.pubHex);
+  assert.deepEqual(cmdEvV2.tags, [['d', 'lacakhp-cmd']]);
+  assert.equal(
+    await cryptoMod.verifyNostrEventSignature(cmdEvV2),
+    true,
+    'Signed remote BLE command v2 must pass NIP-01 & BIP-340 Schnorr verification'
+  );
+  // Decrypt command content with same derived AES key
+  const cmdParts = cmdEvV2.content.split(':');
+  assert.equal(cmdParts[0], 'v1');
+  const decCmdBuf = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: Buffer.from(cmdParts[1], 'base64url') },
+    dualA.v2.aesKey,
+    Buffer.from(cmdParts[2], 'base64url')
+  );
+  const decCmdJson = JSON.parse(new TextDecoder().decode(decCmdBuf));
+  assert.equal(decCmdJson.cmd, 'BLE_ON');
+  assert.equal(decCmdJson.ts, 1700000000000);
+
+  const cmdEvV1 = await cryptoMod.encryptAndSignNostrCommand(
+    'Samsung-SM-A217F-Test',
+    'kucing lucu 2026',
+    'BLE_OFF',
+    'v1',
+    1700000001000
+  );
+  assert.equal(cmdEvV1.pubkey, dualA.v1.pubHex);
+  assert.equal(
+    await cryptoMod.verifyNostrEventSignature(cmdEvV1),
+    true,
+    'Signed remote BLE command v1 must pass NIP-01 & BIP-340 Schnorr verification'
+  );
+
+  console.log('✓ All tracker-web checks passed (crypto v1/v2 + AES-GCM + BIP-340 Schnorr NIP-01 + Remote BLE Command + filterCoarseJumps + CSV/GPX + QR Provisioning + Web Security + APK Verifier)');
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });
 }

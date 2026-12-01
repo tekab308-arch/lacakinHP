@@ -43,7 +43,9 @@ const TabLoadingFallback: React.FC = () => (
 import {
   CryptoVersion,
   DecryptedLocationPoint,
+  RemoteBleCommand,
   deriveAllKeyVersions,
+  encryptAndSignNostrCommand,
 } from './lib/crypto';
 import {
   DEFAULT_RELAYS,
@@ -52,6 +54,7 @@ import {
   fetchAndDecryptFromRelays,
   filterCoarseJumps,
   parseRelaysCsv,
+  publishSignedEventsToRelays,
   subscribeToRelays,
 } from './lib/nostr';
 import { useCommunityRelays } from './lib/communityRelays';
@@ -108,6 +111,7 @@ export const App: React.FC = () => {
 
   const [rawPoints, setRawPoints] = useState<DecryptedLocationPoint[]>([]);
   const [showRawPoints, setShowRawPoints] = useState(false);
+  const [isSendingBleCmd, setIsSendingBleCmd] = useState(false);
   const [isTracking, setIsTracking] = useState(false);
   const [hasMagicHash, setHasMagicHash] = useState(false);
   const [isDemoMode, setIsDemoMode] = useState(false);
@@ -539,6 +543,57 @@ export const App: React.FC = () => {
     showToast('Sesi & kunci rahasia dibersihkan dari RAM dan browser.', true);
   };
 
+  const handleSendBleCommand = async (cmd: RemoteBleCommand) => {
+    if (isDemoMode) {
+      showToast(
+        'Mode Demo Simulasi: kontrol jarak jauh Suar BLE hanya aktif pada perangkat nyata.',
+        false
+      );
+      return;
+    }
+    const cleanId = deviceId.trim();
+    const cleanKey = secretKey.trim();
+    if (!cleanId || !cleanKey) {
+      showToast('Masukkan ID Perangkat & Kunci Rahasia terlebih dahulu.', false);
+      return;
+    }
+    const relays = parseRelaysCsv(relaysCsv);
+    const activeRelays = relays.length > 0 ? relays : DEFAULT_RELAYS;
+
+    setIsSendingBleCmd(true);
+    try {
+      const versions: CryptoVersion[] = matchedCryptoVersion
+        ? [matchedCryptoVersion]
+        : ['v2', 'v1'];
+      const events = await Promise.all(
+        versions.map((ver) =>
+          encryptAndSignNostrCommand(cleanId, cleanKey, cmd, ver)
+        )
+      );
+      const { okCount, totalRelays } = await publishSignedEventsToRelays(
+        activeRelays,
+        events,
+        communityRegistry.relays.map((r) => r.url)
+      );
+      const label = cmd === 'BLE_ON' ? 'Nyalakan Suar BLE' : 'Matikan Suar BLE';
+      if (okCount > 0) {
+        showToast(
+          `Perintah "${label}" terkirim terenkripsi E2EE (${okCount}/${totalRelays} relay). HP target akan merespons saat sinkron/online.`,
+          true
+        );
+      } else {
+        showToast(
+          `Gagal mengirim perintah "${label}": tidak ada relay yang merespons.`,
+          false
+        );
+      }
+    } catch {
+      showToast('Gagal mengenkripsi/mengirim perintah Suar BLE.', false);
+    } finally {
+      setIsSendingBleCmd(false);
+    }
+  };
+
   const latestPoint = points[0];
   const latestPointTs: number | null =
     latestPoint && latestPoint.ts > 0 ? latestPoint.ts : null;
@@ -630,6 +685,8 @@ export const App: React.FC = () => {
                     onToggleDemoFailover={handleToggleDemoFailover}
                     onExitDemo={handleExitDemo}
                     onClearSession={handleClearSession}
+                    onSendBleCommand={handleSendBleCommand}
+                    isSendingBleCmd={isSendingBleCmd}
                     onShowToast={showToast}
                   />
                 </>

@@ -53,6 +53,14 @@ function base64UrlToBytes(b64url: string): Uint8Array {
   return bytes;
 }
 
+function bytesToBase64Url(bytes: Uint8Array): string {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) {
+    bin += String.fromCharCode(bytes[i]);
+  }
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
 export function normalizeSecret(secret: string): string {
   return secret.trim().toLowerCase().replace(/\s+/g, ' ');
 }
@@ -239,6 +247,138 @@ export async function verifySchnorrBip340(
   } catch {
     return false;
   }
+}
+
+async function taggedHash(tag: string, msg: Uint8Array): Promise<Uint8Array> {
+  const tagHash = await sha256Bytes(tag);
+  return sha256Bytes(secp.etc.concatBytes(tagHash, tagHash, msg));
+}
+
+/**
+ * Pure BIP-340 Schnorr signing over secp256k1 using @noble/secp256k1 and WebCrypto SHA-256.
+ */
+async function signSchnorrBip340(
+  msgBytes32: Uint8Array,
+  privBytes32: Uint8Array
+): Promise<Uint8Array> {
+  const n = secp.CURVE.n;
+  const d0 = secp.etc.bytesToNumberBE(privBytes32);
+  if (d0 <= 0n || d0 >= n) {
+    throw new Error('Invalid private key');
+  }
+
+  const P = secp.Point.BASE.multiply(d0, false).toAffine();
+  const d = (P.y & 1n) === 0n ? d0 : n - d0;
+  const dBytes = secp.etc.numberToBytesBE(d);
+  const pubBytes = secp.etc.numberToBytesBE(P.x);
+
+  for (let attempt = 0; attempt < 16; attempt++) {
+    const aux = crypto.getRandomValues(new Uint8Array(32));
+    const auxHash = await taggedHash('BIP0340/aux', aux);
+    const t = new Uint8Array(32);
+    for (let i = 0; i < 32; i++) {
+      t[i] = dBytes[i] ^ auxHash[i];
+    }
+
+    const rand = await taggedHash(
+      'BIP0340/nonce',
+      secp.etc.concatBytes(t, pubBytes, msgBytes32)
+    );
+    const k0 = secp.etc.mod(secp.etc.bytesToNumberBE(rand), n);
+    if (k0 === 0n) continue;
+
+    const R = secp.Point.BASE.multiply(k0, false).toAffine();
+    const k = (R.y & 1n) === 0n ? k0 : n - k0;
+    const rBytes = secp.etc.numberToBytesBE(R.x);
+
+    const eDigest = await taggedHash(
+      'BIP0340/challenge',
+      secp.etc.concatBytes(rBytes, pubBytes, msgBytes32)
+    );
+    const e = secp.etc.mod(secp.etc.bytesToNumberBE(eDigest), n);
+    const s = secp.etc.mod(k + e * d, n);
+    return secp.etc.concatBytes(rBytes, secp.etc.numberToBytesBE(s));
+  }
+  throw new Error('Failed generating valid BIP-340 nonce');
+}
+
+export type RemoteBleCommand = 'BLE_ON' | 'BLE_OFF';
+
+/**
+ * Encrypts and signs a zero-knowledge remote command (kind 30078, #d=['lacakhp-cmd'])
+ * for the target Android device using its shared (deviceId + secret) keypair.
+ */
+export async function encryptAndSignNostrCommand(
+  deviceId: string,
+  secret: string,
+  cmd: RemoteBleCommand,
+  version: CryptoVersion = 'v2',
+  nowMs: number = Date.now()
+): Promise<VerifiableNostrEvent> {
+  const normDevice = deviceId.trim().toLowerCase();
+  const normSeed = normalizeSecret(secret);
+  const enc = new TextEncoder();
+
+  let aesRaw: Uint8Array;
+  let privBytes: Uint8Array;
+
+  if (version === 'v1') {
+    aesRaw = await sha256Bytes(`lacakhp:aes:v1:${normDevice}:${normSeed}`);
+    privBytes = await sha256Bytes(`lacakhp:nostr:v1:${normDevice}:${normSeed}`);
+  } else {
+    const pbkdf2BaseKey = await crypto.subtle.importKey(
+      'raw',
+      enc.encode(normSeed) as BufferSource,
+      { name: 'PBKDF2' },
+      false,
+      ['deriveBits']
+    );
+    const masterBits = await crypto.subtle.deriveBits(
+      {
+        name: 'PBKDF2',
+        salt: enc.encode(`lacakhp:v2:${normDevice}`) as BufferSource,
+        iterations: 100_000,
+        hash: 'SHA-256',
+      },
+      pbkdf2BaseKey,
+      512
+    );
+    const masterBytes = new Uint8Array(masterBits);
+    aesRaw = masterBytes.slice(0, 32);
+    privBytes = masterBytes.slice(32, 64);
+  }
+
+  while (!secp.utils.isValidPrivateKey(privBytes)) {
+    privBytes = await sha256Bytes(privBytes);
+  }
+  const pubHex = bytesToHex(secp.getPublicKey(privBytes, true).slice(1));
+
+  const aesKey = await crypto.subtle.importKey(
+    'raw',
+    aesRaw as BufferSource,
+    { name: 'AES-GCM' },
+    false,
+    ['encrypt']
+  );
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const payload = JSON.stringify({ cmd, ts: nowMs });
+  const ctBuf = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv: iv as BufferSource },
+    aesKey,
+    enc.encode(payload) as BufferSource
+  );
+  const content = `v1:${bytesToBase64Url(iv)}:${bytesToBase64Url(new Uint8Array(ctBuf))}`;
+  const created_at = Math.floor(nowMs / 1000);
+  const kind = 30078;
+  const tags = [['d', 'lacakhp-cmd']];
+
+  const canonical = JSON.stringify([0, pubHex, created_at, kind, tags, content]);
+  const idBytes = await sha256Bytes(canonical);
+  const id = bytesToHex(idBytes);
+  const sigBytes = await signSchnorrBip340(idBytes, privBytes);
+  const sig = bytesToHex(sigBytes);
+
+  return { id, pubkey: pubHex, created_at, kind, tags, content, sig };
 }
 
 /**

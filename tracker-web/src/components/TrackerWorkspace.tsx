@@ -22,10 +22,12 @@ import {
   Copy,
   Download,
   Trash2,
+  Radio,
 } from 'lucide-react';
 import {
   CryptoVersion,
   DecryptedLocationPoint,
+  RemoteBleCommand,
   detectSecretMode,
 } from '../lib/crypto';
 import { DemoStoryStage } from '../lib/demoData';
@@ -82,6 +84,8 @@ interface TrackerWorkspaceProps {
   onToggleDemoFailover: () => void;
   onExitDemo: () => void;
   onClearSession: () => void;
+  onSendBleCommand?: (cmd: RemoteBleCommand) => Promise<void> | void;
+  isSendingBleCmd?: boolean;
   onShowToast: (msg: string, ok?: boolean) => void;
 }
 
@@ -135,6 +139,8 @@ export const TrackerWorkspace: React.FC<TrackerWorkspaceProps> = ({
   onToggleDemoFailover,
   onExitDemo,
   onClearSession,
+  onSendBleCommand,
+  isSendingBleCmd = false,
   onShowToast,
 }) => {
   const [showSecret, setShowSecret] = useState(false);
@@ -398,6 +404,46 @@ export const TrackerWorkspace: React.FC<TrackerWorkspaceProps> = ({
                   <span className="truncate">Cetak Ringkasan Peta (PDF)</span>
                 </button>
               </div>
+
+              {(deviceId || secretKey || points.length > 0) && onSendBleCommand && (
+                <div className="rounded-xl bg-emerald-950/35 border border-emerald-500/30 p-3 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-emerald-300 flex items-center gap-1.5">
+                      <Radio className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      Suar Senyap BLE (Radius 1–25m)
+                    </span>
+                    <span className="text-[11px] text-emerald-300/80">
+                      E2EE Nostr
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      disabled={isSendingBleCmd}
+                      onClick={() => onSendBleCommand('BLE_ON')}
+                      className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-xs font-semibold transition min-h-[38px] touch-manipulation"
+                    >
+                      {isSendingBleCmd ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                      ) : (
+                        <Radio className="w-3.5 h-3.5 shrink-0" />
+                      )}
+                      <span>Nyalakan Suar</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isSendingBleCmd}
+                      onClick={() => onSendBleCommand('BLE_OFF')}
+                      className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-60 border border-slate-700 text-slate-200 text-xs font-semibold transition min-h-[38px] touch-manipulation"
+                    >
+                      <span>Matikan Suar</span>
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-slate-400 leading-relaxed">
+                    Memicu Mode Kejar &amp; Suar BLE 2 jam saat HP target online/sinkron (tanpa pulsa SMS).
+                  </p>
+                </div>
+              )}
 
               {(deviceId || secretKey || points.length > 0) && (
                 <button
