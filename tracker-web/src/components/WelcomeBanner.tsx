@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Download,
@@ -14,7 +14,6 @@ import {
   ArrowUpRight,
   CheckCircle2,
   AlertTriangle,
-  Lock,
   Share2,
   Scale,
   Code2,
@@ -23,6 +22,7 @@ import {
 import { SpotlightCard } from './SpotlightCard';
 import { LegalConsentModal } from './LegalConsentModal';
 import { ApkSecurityScanner } from './ApkSecurityScanner';
+import { InstallGuide3D } from './InstallGuide3D';
 import {
   useReleaseInfo,
   shortHexHash,
@@ -45,24 +45,24 @@ interface WelcomeBannerProps {
 
 const INSTALL_STEPS = [
   {
+    icon: <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0" />,
+    title: '1. Matikan Sementara Play Protect (Wajib)',
+    desc: 'Agar pemasangan tidak ditolak Android: buka Play Store → ketuk Foto Profil (pojok kanan atas) → Play Protect → ikon Pengaturan (⚙️) → matikan sementara "Pindai aplikasi dengan Play Protect". Setelah terinstal, Anda bisa menyalakannya kembali.',
+  },
+  {
     icon: <Download className="w-4 h-4 text-emerald-400 shrink-0" />,
-    title: '1. Unduh & Ketuk "Tetap Instal"',
-    desc: 'Buka file lacakhp-resmi.apk. Jika muncul peringatan browser/Play Protect ("File mungkin berbahaya" / "Aplikasi tidak dikenal"), ketuk "Detail selengkapnya" lalu pilih "Tetap instal (Install anyway)".',
+    title: '2. Izinkan Sumber Aplikasi & Pasang APK',
+    desc: 'Buka file lacakhp-resmi.apk dari notifikasi unduhan Chrome atau File Manager, nyalakan saklar "Izinkan dari sumber ini", lalu tekan Instal hingga pemasangan selesai.',
   },
   {
-    icon: <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />,
-    title: '2. Buka "Setelan Terbatas" (HyperOS / Android 13–15)',
-    desc: 'Jika izin SMS terkunci: buka Pengaturan → Aplikasi → LacakHP. Di Xiaomi HyperOS gulir ke PALING BAWAH layar (di Samsung/lainnya ketuk titik tiga ⋮ di kanan atas) → ketuk "Izinkan setelan terbatas", lalu di menu Izin ubah SMS ke "Selalu izinkan".',
-  },
-  {
-    icon: <Lock className="w-4 h-4 text-sky-400 shrink-0" />,
-    title: '3. Aktifkan Perlindungan Wajib',
-    desc: 'Di Bagian 2 aplikasi, aktifkan Lokasi ("Izinkan sepanjang waktu"), Izin SMS, Bebas Hemat Baterai ("Tidak dibatasi"), Kunci Anti-Uninstall, & Kunci SIM Sah.',
+    icon: <AlertTriangle className="w-4 h-4 text-sky-400 shrink-0" />,
+    title: '3. Buka Setelan Terbatas, Lokasi & Baterai',
+    desc: 'Buka Pengaturan → Aplikasi → LacakHP: aktifkan "Izinkan setelan terbatas" (Xiaomi: gulir paling bawah; Samsung/Oppo: titik tiga ⋮ kanan atas), atur Lokasi ke "Selalu izinkan", SMS selalu diizinkan, dan Baterai ke "Tidak dibatasi".',
   },
   {
     icon: <Share2 className="w-4 h-4 text-indigo-400 shrink-0" />,
-    title: '4. Kirim Tautan 1-Klik ke WA Keluarga',
-    desc: 'Ketuk "Kirim Kartu Darurat ke WhatsApp" di Bagian 1 aplikasi agar keluarga bisa langsung membuka peta https://lacakinhp110.my.id dengan 1 klik saat darurat.',
+    title: '4. Kunci Anti-Hapus & Simpan Kunci Rahasia',
+    desc: 'Aktifkan Kunci Anti-Uninstall (Device Admin), lalu buat sandi pribadi yang mudah Anda hafal sendiri atau simpan Kartu Darurat ke keluarga terpercaya untuk membuka peta di https://lacakinhp110.my.id.',
   },
 ];
 
@@ -99,6 +99,7 @@ export const WelcomeBanner: React.FC<WelcomeBannerProps> = ({
     'install' | 'scanner' | 'contribute' | null
   >(null);
   const [isLegalModalOpen, setIsLegalModalOpen] = useState<boolean>(false);
+  const installDrawerRef = useRef<HTMLDivElement>(null);
   const releaseInfo = useReleaseInfo();
 
   useEffect(() => {
@@ -110,6 +111,12 @@ export const WelcomeBanner: React.FC<WelcomeBannerProps> = ({
   const handleConfirmDownload = () => {
     triggerApkDownload(releaseInfo.apkUrl);
     setActiveDrawer('install');
+    window.setTimeout(() => {
+      installDrawerRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+    }, 260);
   };
 
   return (
@@ -223,6 +230,9 @@ export const WelcomeBanner: React.FC<WelcomeBannerProps> = ({
                     >
                       <BookOpenCheck className="w-4 h-4 text-emerald-400 shrink-0" />
                       <span>Cara Pasang APK</span>
+                      <span className="px-1.5 py-0.5 rounded bg-sky-500/20 border border-sky-400/40 text-[10px] font-bold text-sky-300 leading-none">
+                        3D
+                      </span>
                     </motion.button>
 
                     <motion.button
@@ -323,7 +333,10 @@ export const WelcomeBanner: React.FC<WelcomeBannerProps> = ({
                       transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
                       className="overflow-hidden"
                     >
-                      <div className="pt-5 mt-5 border-t border-slate-800/80 space-y-4">
+                      <div
+                        ref={installDrawerRef}
+                        className="pt-5 mt-5 border-t border-slate-800/80 space-y-4 scroll-mt-3"
+                      >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2 text-sm font-bold text-emerald-300">
                             <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -344,7 +357,10 @@ export const WelcomeBanner: React.FC<WelcomeBannerProps> = ({
                           </span>
                         </div>
 
-                        {/* Layer 1: 4 Easy Steps First (Large, Clear, Scannable) */}
+                        {/* Interactive 3D Phone Installation Simulator */}
+                        <InstallGuide3D />
+
+                        {/* Layer 1: 4 Easy Steps Summary (Large, Clear, Scannable) */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                           {INSTALL_STEPS.map((step, i) => (
                             <motion.div
