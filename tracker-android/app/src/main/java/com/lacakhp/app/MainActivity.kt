@@ -68,6 +68,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnOpenMaps: Button
     private lateinit var btnSimLastGasp: Button
     private lateinit var btnCheckReadiness: Button
+    private lateinit var btnOpenRadar: Button
 
     private lateinit var btnPermTransparency: Button
     private lateinit var rowPermLocation: LinearLayout
@@ -239,6 +240,7 @@ class MainActivity : AppCompatActivity() {
         btnOpenMaps = findViewById(R.id.btn_open_maps)
         btnSimLastGasp = findViewById(R.id.btn_sim_last_gasp)
         btnCheckReadiness = findViewById(R.id.btn_check_readiness)
+        btnOpenRadar = findViewById(R.id.btn_open_radar)
 
         btnPermTransparency = findViewById(R.id.btn_perm_transparency)
         rowPermLocation = findViewById(R.id.row_perm_location)
@@ -563,6 +565,10 @@ class MainActivity : AppCompatActivity() {
             showReadinessDiagnosticsDialog()
         }
 
+        btnOpenRadar.setOnClickListener {
+            startActivity(Intent(this, RadarActivity::class.java))
+        }
+
         btnPermTransparency.setOnClickListener {
             showPermissionTransparencyDialog()
         }
@@ -632,9 +638,10 @@ class MainActivity : AppCompatActivity() {
                 "Simpan Pengaturan",
                 "Verifikasi PIN/Sidik Jari sebelum menyimpan perubahan konfigurasi pelacakan."
             ) {
-                saveCurrentInputs()
-                Toast.makeText(this, "Pengaturan disimpan", Toast.LENGTH_SHORT).show()
-                startTrackerService()
+                if (saveCurrentInputs()) {
+                    Toast.makeText(this, "Pengaturan disimpan", Toast.LENGTH_SHORT).show()
+                    startTrackerService()
+                }
             }
         }
 
@@ -792,16 +799,43 @@ class MainActivity : AppCompatActivity() {
         ).show()
     }
 
-    private fun saveCurrentInputs() {
+    private fun saveCurrentInputs(): Boolean {
+        val prevId = TrackerPrefs.getDeviceId(this)
+        val prevSeed = TrackerPrefs.getSeedphrase(this)
+        val rawId = etDeviceId.text.toString()
+        val candidateId = CryptoHelper.sanitizeDeviceId(rawId).ifEmpty { prevId }
+        if (candidateId != prevId) {
+            CryptoHelper.validateDeviceId(candidateId)?.let { err ->
+                etDeviceId.error = err
+                etDeviceId.requestFocus()
+                Toast.makeText(this, err, Toast.LENGTH_LONG).show()
+                return false
+            }
+        }
+
+        val rawSeed = etSeedphrase.text.toString()
+        val candidateSeed = CryptoHelper.normalizeSeedphrase(rawSeed).ifEmpty { prevSeed }
+        if (candidateSeed != prevSeed) {
+            CryptoHelper.validateSecret(candidateSeed, candidateId)?.let { err ->
+                etSeedphrase.error = err
+                etSeedphrase.requestFocus()
+                Toast.makeText(this, err, Toast.LENGTH_LONG).show()
+                return false
+            }
+        }
+
+        etDeviceId.error = null
+        etSeedphrase.error = null
         TrackerPrefs.saveConfig(
             context = this,
             trustedNumbers = etTrustedNumbers.text.toString(),
             smsKeyword = etSmsKeyword.text.toString(),
-            deviceId = etDeviceId.text.toString(),
-            seedphrase = etSeedphrase.text.toString(),
+            deviceId = rawId,
+            seedphrase = rawSeed,
             relaysCsv = etRelays.text.toString()
         )
         loadConfigToInputs()
+        return true
     }
 
     private fun requestStartupPermissions() {
@@ -1145,8 +1179,8 @@ class MainActivity : AppCompatActivity() {
 
         container.addView(
             buildOptionButton(
-                title = "1. Mode Sederhana (Kata Sandi Pribadi)",
-                detail = "• Mudah dihafal di luar kepala\n• Cocok untuk pertolongan darurat cepat",
+                title = "1. Mode Sederhana — Frasa 3–4 Kata (Disarankan)",
+                detail = "• Contoh: \"payung biru makan bakso\" (mudah dihafal, tahan brute-force)\n• Lebih praktis & anti-lupa dibanding 12 kata acak",
                 bgHex = "#312E81",
                 strokeHex = "#6366F1"
             ) {
@@ -1185,7 +1219,7 @@ class MainActivity : AppCompatActivity() {
             setPadding(50, 20, 50, 10)
         }
         val input = EditText(this).apply {
-            hint = "Minimal 6 karakter (mis. kucinglucu2024)"
+            hint = "Contoh aman: payung biru makan bakso"
             setSingleLine()
             setTextColor(Color.WHITE)
             setHintTextColor(Color.GRAY)
@@ -1195,14 +1229,18 @@ class MainActivity : AppCompatActivity() {
         container.addView(input)
 
         AlertDialog.Builder(this)
-            .setTitle("Buat Kata Sandi / Passphrase")
-            .setMessage("Masukkan kata sandi atau kalimat rahasia yang mudah Anda hafal saat darurat:")
+            .setTitle("Buat Frasa Sandi Pribadi")
+            .setMessage("Masukkan frasa 3–4 kata atau sandi minimal 10 karakter (huruf besar/kecil dianggap sama; spasi opsional tapi harus konsisten saat dibuka di web):")
             .setView(container)
             .setCancelable(!isInitial)
             .setPositiveButton("Simpan & Aktifkan") { _, _ ->
                 val entered = input.text.toString().trim()
-                if (entered.length < 6) {
-                    Toast.makeText(this, "Kata sandi minimal 6 karakter demi keamanan!", Toast.LENGTH_LONG).show()
+                val validationError = CryptoHelper.validateSecret(
+                    entered,
+                    TrackerPrefs.getDeviceId(this)
+                )
+                if (validationError != null) {
+                    Toast.makeText(this, validationError, Toast.LENGTH_LONG).show()
                     showCustomPasswordPrompt(isInitial)
                 } else {
                     TrackerPrefs.setCustomPassphrase(this, entered)
@@ -1329,7 +1367,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun launchShareEmergencyCard() {
-        saveCurrentInputs()
+        if (!saveCurrentInputs()) return
         val cardText = TrackerPrefs.buildEmergencyCardText(this)
         val sendIntent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"

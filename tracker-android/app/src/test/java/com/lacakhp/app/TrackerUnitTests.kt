@@ -4,6 +4,8 @@ import android.os.Build
 import android.os.UserManager
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -202,5 +204,30 @@ class TrackerUnitTests {
                 )
             )
         )
+    }
+
+    @Test
+    fun validatesDeviceIdAndPassphraseStrength() {
+        // Device ID rules: >= 8 chars, >= 4 distinct chars, not on weak blocklist
+        assertNotNull(CryptoHelper.validateDeviceId("hp"))
+        assertNotNull(CryptoHelper.validateDeviceId("samsung"))
+        assertNotNull(CryptoHelper.validateDeviceId("11111111"))
+        assertNotNull(CryptoHelper.validateDeviceId("lacakhp"))
+        assertNull(CryptoHelper.validateDeviceId("samsung-a21-8f3a1c2d"))
+        assertEquals(8, CryptoHelper.generateRandomHex(4).length)
+
+        // Secret rules: >= 10 chars, not trivial/repeated/matching deviceId
+        assertNotNull(CryptoHelper.validateSecret("budi123"))
+        assertNotNull(CryptoHelper.validateSecret("aaaaaaaaaa"))
+        assertNotNull(CryptoHelper.validateSecret("1234567890"))
+        assertNotNull(CryptoHelper.validateSecret("qwertyuiop"))
+        assertNotNull(CryptoHelper.validateSecret("password123"))
+        assertNotNull(
+            CryptoHelper.validateSecret("samsung-a21-8f3a1c2d", "samsung-a21-8f3a1c2d")
+        )
+        assertNotNull(CryptoHelper.validateSecret(List(12) { "apel" }.joinToString(" ")))
+
+        assertNull(CryptoHelper.validateSecret("kopi hitam pagi", "samsung-a21-8f3a1c2d"))
+        assertNull(CryptoHelper.validateSecret(CryptoHelper.generateSeedphrase(), "samsung-a21-8f3a1c2d"))
     }
 }

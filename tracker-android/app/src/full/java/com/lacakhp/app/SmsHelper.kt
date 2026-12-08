@@ -15,7 +15,9 @@ enum class SmsCommandType {
     LOCATE,
     STATUS,
     RING,
-    LOCK
+    LOCK,
+    BLE_ON,
+    BLE_OFF
 }
 
 /**
@@ -78,10 +80,15 @@ object SmsHelper {
         }
 
         val sub = tokens.getOrNull(kwTokens.size) ?: return SmsCommandType.LOCATE
+        val arg = tokens.getOrNull(kwTokens.size + 1)
         return when (sub) {
             "STATUS", "INFO", "CEK" -> SmsCommandType.STATUS
             "BUNYI", "ALARM", "RING" -> SmsCommandType.RING
             "KUNCI", "LOCK" -> SmsCommandType.LOCK
+            "BLE", "SUAR", "RADAR" -> when (arg) {
+                "OFF", "MATI", "STOP" -> SmsCommandType.BLE_OFF
+                else -> SmsCommandType.BLE_ON
+            }
             else -> SmsCommandType.LOCATE
         }
     }

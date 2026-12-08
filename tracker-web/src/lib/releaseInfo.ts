@@ -75,13 +75,13 @@ export function triggerApkDownload(apkUrl: string): void {
 }
 
 export const DEFAULT_RELEASE_INFO: ReleaseInfo = {
-  versionCode: 8,
-  versionName: '2.6',
+  versionCode: 9,
+  versionName: '2.7',
   apkUrl: '/lacakhp-resmi.apk',
   certSha256:
     'E3:10:0D:61:55:7B:49:1F:65:E4:B2:42:CC:43:29:25:27:3B:7C:96:F5:55:27:CA:27:A9:EB:48:C3:A8:07:48',
   apkSha256:
-    'de81c0fe3bc3d6cbe50a467bb4143fe4a0a41d9207ba56f12281f105cea1d970',
+    '2e421d43a8dd431072a198ccd5a3ff08f1739f5d038a1b836e1be8faac1488c5',
   notes: '',
 };
 

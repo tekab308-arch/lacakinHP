@@ -74,6 +74,8 @@ class SmsCommandReceiver : BroadcastReceiver() {
                 SmsCommandType.STATUS -> TrackerService.ACTION_STATUS_FOR_SMS
                 SmsCommandType.RING -> TrackerService.ACTION_RING_ALARM
                 SmsCommandType.LOCK -> TrackerService.ACTION_LOCK_SCREEN
+                SmsCommandType.BLE_ON -> TrackerService.ACTION_START_BLE_BEACON
+                SmsCommandType.BLE_OFF -> TrackerService.ACTION_STOP_BLE_BEACON
             }
 
             var serviceStarted = false
@@ -208,6 +210,25 @@ class SmsCommandReceiver : BroadcastReceiver() {
                     context,
                     replyTo,
                     "[LacakHP] Alarm HP dibunyikan 10 detik."
+                )
+            }
+
+            SmsCommandType.BLE_ON -> {
+                val res = BleBeaconManager.startBeacon(context)
+                val msg = if (res.started) {
+                    "[LacakHP] ${res.message}. Gunakan Radar BLE pada aplikasi LacakHP di HP keluarga."
+                } else {
+                    "[LacakHP] Gagal menyalakan Suar BLE: ${res.message}."
+                }
+                VariantSmsBridge.sendPlainSms(context, replyTo, msg)
+            }
+
+            SmsCommandType.BLE_OFF -> {
+                BleBeaconManager.stopBeacon(context, clearPref = true)
+                VariantSmsBridge.sendPlainSms(
+                    context,
+                    replyTo,
+                    "[LacakHP] Suar Senyap BLE dimatikan."
                 )
             }
         }

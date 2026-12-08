@@ -969,6 +969,24 @@
                         app:strokeWidth="1dp" />
                 </LinearLayout>
 
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_open_radar"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp"
+                    android:layout_marginTop="8dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:text="Radar Jarak Dekat (BLE 1–25m)"
+                    android:textAllCaps="false"
+                    android:textColor="#A7F3D0"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    app:backgroundTint="#064E3B"
+                    app:cornerRadius="12dp"
+                    app:strokeColor="#10B981"
+                    app:strokeWidth="1dp" />
+
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"

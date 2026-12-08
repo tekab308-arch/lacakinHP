@@ -6,6 +6,9 @@
 .vercel/
 local.properties
 **/build/
+**/dist/
+__pycache__/
+*.pyc
 *.jks
 *.keystore
 keystore.properties
@@ -14,3 +17,7 @@ google-services.json
 # Local workspace notes & assistant rules
 .agents/
 .local/
+
+# Generated promo/explainer videos & CapCut TTS scripts (local only, never push)
+generated-videos/
+output_*.mp4

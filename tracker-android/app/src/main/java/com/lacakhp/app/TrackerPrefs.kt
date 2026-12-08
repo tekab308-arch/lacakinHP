@@ -50,6 +50,8 @@ object TrackerPrefs {
     private const val KEY_IMEI_2 = "imei_slot_2"
     private const val KEY_USB_DEBUG_ALLOW_UNTIL = "usb_debug_allow_until_ms"
     private const val KEY_CHASE_MODE_UNTIL = "chase_mode_until_ms"
+    private const val KEY_BLE_BEACON_UNTIL = "ble_beacon_until_ms"
+    private const val KEY_LAST_REMOTE_CMD_ID = "last_remote_cmd_id"
     private const val KEY_EMERGENCY_LOCKDOWN = "emergency_lockdown_active"
     private const val KEY_MIGRATED_DE = "migrated_to_de"
 
@@ -198,6 +200,35 @@ object TrackerPrefs {
         nowMs: Long = System.currentTimeMillis()
     ): Boolean = isWindowActive(getChaseModeUntilMs(context), nowMs)
 
+    fun getBleBeaconUntilMs(context: Context): Long =
+        prefs(context).getLong(KEY_BLE_BEACON_UNTIL, 0L)
+
+    fun activateBleBeacon(
+        context: Context,
+        durationMs: Long = BleRadarProtocol.DEFAULT_BEACON_DURATION_MS,
+        nowMs: Long = System.currentTimeMillis()
+    ): Long {
+        val until = nowMs + durationMs.coerceAtLeast(60_000L)
+        prefs(context).edit().putLong(KEY_BLE_BEACON_UNTIL, until).apply()
+        return until
+    }
+
+    fun clearBleBeacon(context: Context) {
+        prefs(context).edit().putLong(KEY_BLE_BEACON_UNTIL, 0L).apply()
+    }
+
+    fun isBleBeaconActive(
+        context: Context,
+        nowMs: Long = System.currentTimeMillis()
+    ): Boolean = isWindowActive(getBleBeaconUntilMs(context), nowMs)
+
+    fun getLastRemoteCmdId(context: Context): String =
+        prefs(context).getString(KEY_LAST_REMOTE_CMD_ID, "").orEmpty()
+
+    fun setLastRemoteCmdId(context: Context, eventId: String) {
+        prefs(context).edit().putString(KEY_LAST_REMOTE_CMD_ID, eventId.trim()).apply()
+    }
+
     fun isEmergencyLockdownActive(context: Context): Boolean =
         prefs(context).getBoolean(KEY_EMERGENCY_LOCKDOWN, false)
 
@@ -275,7 +306,7 @@ object TrackerPrefs {
     }
 
     fun setCustomPassphrase(context: Context, customPass: String) {
-        val norm = customPass.trim()
+        val norm = CryptoHelper.normalizeSeedphrase(customPass)
         prefs(context).edit()
             .putString(KEY_SECURITY_MODE, MODE_SIMPLE)
             .putString(KEY_SEEDPHRASE, norm)
@@ -309,9 +340,9 @@ object TrackerPrefs {
 
     fun getDeviceId(context: Context): String {
         val saved = prefs(context).getString(KEY_DEVICE_ID, null)?.trim()
-        if (!saved.isNullOrEmpty()) return sanitizeDeviceId(saved)
-        val base = sanitizeDeviceId("${Build.MANUFACTURER}-${Build.MODEL}").ifEmpty { "hp-utama" }
-        val resolved = "$base-${CryptoHelper.generateRandomHex(2)}"
+        if (!saved.isNullOrEmpty()) return CryptoHelper.sanitizeDeviceId(saved)
+        val base = CryptoHelper.sanitizeDeviceId("${Build.MANUFACTURER}-${Build.MODEL}").ifEmpty { "hp-utama" }
+        val resolved = "$base-${CryptoHelper.generateRandomHex(4)}"
         prefs(context).edit().putString(KEY_DEVICE_ID, resolved).apply()
         return resolved
     }
@@ -370,7 +401,7 @@ object TrackerPrefs {
 
         val prevSeed = getSeedphrase(context)
         val prevId = getDeviceId(context)
-        val cleanId = sanitizeDeviceId(deviceId).ifEmpty { prevId }
+        val cleanId = CryptoHelper.sanitizeDeviceId(deviceId).ifEmpty { prevId }
         val cleanSeed = CryptoHelper.normalizeSeedphrase(seedphrase).ifEmpty { prevSeed }
         val words = cleanSeed.split(" ")
         val detectedMode = if (words.size == 12) MODE_SEEDPHRASE else MODE_SIMPLE
@@ -449,7 +480,7 @@ object TrackerPrefs {
                 append("\n--- SMS DARURAT (Jika Data Internet Mati) ---\n")
                 append("Kirim SMS ke HP ini dengan teks:\n")
                 append("$keyword\n")
-                append("(atau $keyword KUNCI untuk kunci layar paksa, $keyword BUNYI untuk alarm, $keyword STATUS)")
+                append("(atau $keyword KUNCI untuk kunci layar paksa, $keyword BUNYI untuk alarm, $keyword BLE ON untuk suar radar jarak dekat, $keyword STATUS)")
             }
             append("\n\n⚠️ WASPADA PENIPUAN: LacakHP adalah projek amal open-source 100% GRATIS demi mendukung tugas kepolisian. Kami tidak pernah meminta biaya, transfer uang, PIN, atau kode OTP untuk membuka lokasi.")
         }
@@ -484,11 +515,4 @@ object TrackerPrefs {
         )
     }
 
-    private fun sanitizeDeviceId(raw: String): String {
-        return raw.trim()
-            .lowercase()
-            .replace(Regex("[^a-z0-9_-]"), "-")
-            .replace(Regex("-+"), "-")
-            .trim('-')
-    }
 }

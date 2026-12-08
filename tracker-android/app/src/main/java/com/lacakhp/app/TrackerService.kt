@@ -7,6 +7,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.app.admin.DevicePolicyManager
+import android.bluetooth.BluetoothAdapter
 import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
@@ -75,6 +76,9 @@ class TrackerService : Service() {
         const val ACTION_SHUTDOWN_ALERT = "com.lacakhp.app.SHUTDOWN_ALERT"
         const val ACTION_INTRUDER_PIN_ALERT = "com.lacakhp.app.INTRUDER_PIN_ALERT"
         const val ACTION_REFRESH_NOTIFICATION = "com.lacakhp.app.REFRESH_NOTIFICATION"
+        const val ACTION_START_BLE_BEACON = "com.lacakhp.app.START_BLE_BEACON"
+        const val ACTION_STOP_BLE_BEACON = "com.lacakhp.app.STOP_BLE_BEACON"
+        const val ACTION_REFRESH_BLE_BEACON = "com.lacakhp.app.REFRESH_BLE_BEACON"
         const val EXTRA_REPLY_TO = "reply_to"
         const val EXTRA_NEW_CARRIER = "new_carrier"
         const val EXTRA_FAILED_ATTEMPTS = "failed_attempts"
@@ -152,6 +156,16 @@ class TrackerService : Service() {
                         handleAirplaneModeTurnedOn()
                     }
                 }
+                BluetoothAdapter.ACTION_STATE_CHANGED -> {
+                    when (intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR)) {
+                        BluetoothAdapter.STATE_ON -> {
+                            BleBeaconManager.ensureActiveIfScheduled(applicationContext)
+                        }
+                        BluetoothAdapter.STATE_OFF, BluetoothAdapter.STATE_TURNING_OFF -> {
+                            BleBeaconManager.stopBeacon(applicationContext, clearPref = false)
+                        }
+                    }
+                }
             }
         }
     }
@@ -180,6 +194,8 @@ class TrackerService : Service() {
 
     private fun runPeriodicHeartbeat(holdWakeLock: Boolean = false) {
         DeviceOwnerHelper.syncUsbDebuggingLock(applicationContext)
+        BleBeaconManager.ensureActiveIfScheduled(applicationContext)
+        NostrRelayClient.ensureCommandListener(applicationContext)
         syncChaseOrNormalInterval()
         val wakeLock = if (holdWakeLock) {
             (getSystemService(Context.POWER_SERVICE) as PowerManager)
@@ -292,6 +308,7 @@ class TrackerService : Service() {
             addAction(Intent.ACTION_SHUTDOWN)
             addAction("android.intent.action.QUICKBOOT_POWEROFF")
             addAction(Intent.ACTION_AIRPLANE_MODE_CHANGED)
+            addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
         }
         ContextCompat.registerReceiver(
             this,
@@ -299,6 +316,14 @@ class TrackerService : Service() {
             sabotageFilter,
             ContextCompat.RECEIVER_NOT_EXPORTED
         )
+        NostrRelayClient.startCommandListener(applicationContext) {
+            mainHandler.post {
+                if (!isDestroyed) {
+                    syncChaseOrNormalInterval()
+                    broadcastState()
+                }
+            }
+        }
         runPeriodicHeartbeat(holdWakeLock = false)
         broadcastState()
     }
@@ -353,6 +378,17 @@ class TrackerService : Service() {
             ACTION_REFRESH_NOTIFICATION -> {
                 updateNotification(defaultModeNotificationText())
             }
+            ACTION_START_BLE_BEACON -> {
+                val replyTo = intent.getStringExtra(EXTRA_REPLY_TO)
+                handleStartBleBeacon(replyTo)
+            }
+            ACTION_STOP_BLE_BEACON -> {
+                val replyTo = intent.getStringExtra(EXTRA_REPLY_TO)
+                handleStopBleBeacon(replyTo)
+            }
+            ACTION_REFRESH_BLE_BEACON -> {
+                BleBeaconManager.ensureActiveIfScheduled(applicationContext)
+            }
             ACTION_HEARTBEAT_ALARM -> {
                 runPeriodicHeartbeat(holdWakeLock = true)
             }
@@ -400,6 +436,8 @@ class TrackerService : Service() {
             }
         }
         stopRing()
+        NostrRelayClient.stopCommandListener()
+        BleBeaconManager.stopBeacon(applicationContext, clearPref = false)
         try {
             unregisterReceiver(batteryReceiver)
         } catch (_: Exception) {}
@@ -465,6 +503,7 @@ class TrackerService : Service() {
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
                 Log.d(TAG, "Network available; flushing encrypted GPS queue to Nostr relays")
+                NostrRelayClient.ensureCommandListener(applicationContext)
                 flushOfflineQueueAsync()
                 broadcastState()
             }
@@ -483,6 +522,7 @@ class TrackerService : Service() {
 
     private fun handleLowBatteryLastGasp(batteryPct: Int) {
         Log.w(TAG, "Low battery ($batteryPct%) detected; firing last-gasp location sync")
+        BleBeaconManager.startBeacon(applicationContext)
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
         val wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "LacakHP:LastGasp")
         wakeLock.acquire(25_000L)
@@ -618,8 +658,34 @@ class TrackerService : Service() {
         } catch (_: Exception) {}
     }
 
+    private fun handleStartBleBeacon(replyTo: String?) {
+        val result = BleBeaconManager.startBeacon(applicationContext)
+        broadcastState()
+        if (!replyTo.isNullOrBlank() && VariantSmsBridge.hasSmsSupport) {
+            val replyMsg = if (result.started) {
+                "[LacakHP] ${result.message}. Gunakan Radar BLE pada aplikasi LacakHP di HP keluarga untuk menyisir jarak dekat."
+            } else {
+                "[LacakHP] Gagal menyalakan Suar BLE: ${result.message}."
+            }
+            VariantSmsBridge.sendPlainSms(applicationContext, replyTo, replyMsg)
+        }
+    }
+
+    private fun handleStopBleBeacon(replyTo: String?) {
+        BleBeaconManager.stopBeacon(applicationContext, clearPref = true)
+        broadcastState()
+        if (!replyTo.isNullOrBlank() && VariantSmsBridge.hasSmsSupport) {
+            VariantSmsBridge.sendPlainSms(
+                applicationContext,
+                replyTo,
+                "[LacakHP] Suar Senyap BLE dimatikan."
+            )
+        }
+    }
+
     private fun handleSimChanged(carrier: String) {
         DeviceOwnerHelper.enforceEmergencyLockdown(applicationContext)
+        BleBeaconManager.startBeacon(applicationContext)
         syncChaseOrNormalInterval()
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
         val wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "LacakHP:SimChange")
@@ -833,6 +899,9 @@ class TrackerService : Service() {
 
     private fun handleIntruderPinAlert(attempts: Int) {
         DeviceOwnerHelper.enforceEmergencyLockdown(applicationContext)
+        if (attempts >= 3) {
+            BleBeaconManager.startBeacon(applicationContext)
+        }
         syncChaseOrNormalInterval()
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
         val wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "LacakHP:IntruderPin")
@@ -1069,6 +1138,7 @@ class TrackerService : Service() {
     private fun flushOfflineQueueAsync(wakeLock: PowerManager.WakeLock? = null) {
         runIoSafe(wakeLock) {
             NostrRelayClient.flushQueue(applicationContext, dbHelper, getBatteryPercentage())
+            NostrRelayClient.pollRemoteCommands(applicationContext)
             broadcastState()
         }
     }
