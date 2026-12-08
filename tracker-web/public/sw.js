@@ -1,5 +1,5 @@
 // LacakHP Service Worker — Network-First App-Shell Offline Fallback
-// Excludes /lacakhp-resmi.apk (12MB) and /version.json (dynamic) to keep storage small and updates fresh.
+// Excludes dynamic metadata (/version.json, /community-relays.json) and legacy APK paths so updates stay fresh.
 
 const CACHE_NAME = 'lacakhp-shell-v1';
 

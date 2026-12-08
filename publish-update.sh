@@ -9,15 +9,17 @@ set -euo pipefail
 # ==============================================================================
 
 export JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@17}"
+export VERCEL_DISABLE_UPDATE_CHECK=1
 
 ROOT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ANDROID_DIR="$ROOT_DIR/tracker-android"
 WEB_DIR="$ROOT_DIR/tracker-web"
 GRADLE_FILE="$ANDROID_DIR/app/build.gradle.kts"
 APK_SOURCE="$ANDROID_DIR/app/build/outputs/apk/full/release/app-full-release.apk"
+APK_UPLOAD_PATH="$ANDROID_DIR/app/build/outputs/apk/full/release/lacakhp-resmi.apk"
 APK_DEST="$WEB_DIR/public/lacakhp-resmi.apk"
 VERSION_JSON="$WEB_DIR/public/version.json"
-EXPECTED_CERT_SHA256="E3:10:0D:61:55:7B:49:1F:65:E4:B2:42:CC:43:29:25:27:3B:7C:96:F5:55:27:CA:27:A9:EB:48:C3:A8:07:48"
+EXPECTED_CERT_SHA256="50:AE:5A:89:C8:1B:5F:A0:C9:E1:C7:F2:77:94:30:E5:78:87:E2:EB:B3:92:EB:75:31:77:08:BA:B5:BF:2F:93"
 
 if [[ $# -ge 2 ]]; then
   NEW_CODE="$1"
@@ -26,8 +28,8 @@ if [[ $# -ge 2 ]]; then
   sed -i '' -E "s/versionName = \"[^\"]+\"/versionName = \"$NEW_NAME\"/" "$GRADLE_FILE"
 fi
 
-NOTES="${3:-Pembaruan keamanan Anti-Sabotase, Benteng Device Owner, & rilis non-debuggable resmi lacakinhp110.my.id.}"
-HOST_APK_ON_GITHUB="${HOST_APK_ON_GITHUB:-0}"
+NOTES="${3:-Pembaruan LacakHP v2.8: kunci rilis permanen resmi LacakHP, penghapusan Mode Penyamaran (Stealth), & hosting biner APK via GitHub Releases.}"
+HOST_APK_ON_GITHUB="${HOST_APK_ON_GITHUB:-1}"
 
 VER_CODE=$(grep -E "versionCode = " "$GRADLE_FILE" | sed -E 's/.*versionCode = ([0-9]+).*/\1/')
 VER_NAME=$(grep -E "versionName = " "$GRADLE_FILE" | sed -E 's/.*versionName = "([^"]+)".*/\1/')
@@ -36,8 +38,15 @@ echo "==> [1/4] Mem-build APK Release Non-Debuggable LacakHP v$VER_NAME (Build $
 cd "$ANDROID_DIR"
 ./gradlew --no-daemon assembleFullRelease assemblePlayRelease
 
+APKSIGNER_BIN=""
 if command -v apksigner >/dev/null 2>&1; then
-  ACTUAL_CERT=$(apksigner verify --print-certs "$APK_SOURCE" | grep "SHA-256 digest:" | head -n 1 | awk '{print $NF}' | tr '[:lower:]' '[:upper:]')
+  APKSIGNER_BIN="apksigner"
+elif [[ -x "$HOME/Library/Android/sdk/build-tools/36.0.0/apksigner" ]]; then
+  APKSIGNER_BIN="$HOME/Library/Android/sdk/build-tools/36.0.0/apksigner"
+fi
+
+if [[ -n "$APKSIGNER_BIN" ]]; then
+  ACTUAL_CERT=$("$APKSIGNER_BIN" verify --print-certs "$APK_SOURCE" | grep "SHA-256 digest:" | head -n 1 | awk '{print $NF}' | tr '[:lower:]' '[:upper:]')
   EXPECTED_HEX=$(echo "$EXPECTED_CERT_SHA256" | tr -d ':')
   if [[ -n "$ACTUAL_CERT" && "$ACTUAL_CERT" != "$EXPECTED_HEX" ]]; then
     echo "❌ GAGAL: Sertifikat APK ($ACTUAL_CERT) tidak cocok dengan sertifikat resmi ($EXPECTED_HEX)!" >&2
@@ -47,25 +56,28 @@ fi
 
 echo "==> [2/4] Menghitung checksum SHA-256 & menyiapkan distribusi APK..."
 mkdir -p "$WEB_DIR/public"
-cp "$APK_SOURCE" "$APK_DEST"
-APK_SHA256=$(shasum -a 256 "$APK_DEST" | awk '{print $1}')
+cp "$APK_SOURCE" "$APK_UPLOAD_PATH"
+APK_SHA256=$(shasum -a 256 "$APK_UPLOAD_PATH" | awk '{print $1}')
 
 APK_PUBLIC_URL="https://lacakinhp110.my.id/lacakhp-resmi.apk"
 if [[ "$HOST_APK_ON_GITHUB" == "1" ]]; then
+  rm -f "$APK_DEST"
   RELEASE_TAG="v$VER_NAME"
   APK_PUBLIC_URL="https://github.com/tekab308-arch/lacakinHP/releases/download/${RELEASE_TAG}/lacakhp-resmi.apk"
   if command -v gh >/dev/null 2>&1; then
     echo "==> Mengunggah APK ke GitHub Releases ($RELEASE_TAG)..."
     if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-      gh release upload "$RELEASE_TAG" "$APK_DEST" --clobber
+      gh release upload "$RELEASE_TAG" "$APK_UPLOAD_PATH" --clobber
     else
-      gh release create "$RELEASE_TAG" "$APK_DEST" \
+      gh release create "$RELEASE_TAG" "$APK_UPLOAD_PATH" \
         --title "LacakHP $RELEASE_TAG (Build $VER_CODE)" \
         --notes "$NOTES (APK SHA-256: $APK_SHA256)"
     fi
   else
-    echo "⚠️  gh CLI belum terpasang. Unggah manual $APK_DEST ke GitHub Release tag $RELEASE_TAG sebelum deploy!"
+    echo "⚠️  gh CLI belum terpasang. Unggah manual $APK_UPLOAD_PATH ke GitHub Release tag $RELEASE_TAG sebelum deploy!"
   fi
+else
+  cp "$APK_SOURCE" "$APK_DEST"
 fi
 
 cat > "$VERSION_JSON" <<EOF
@@ -73,7 +85,7 @@ cat > "$VERSION_JSON" <<EOF
   "versionCode": $VER_CODE,
   "versionName": "$VER_NAME",
   "apkUrl": "$APK_PUBLIC_URL",
-  "certSha256": "E3:10:0D:61:55:7B:49:1F:65:E4:B2:42:CC:43:29:25:27:3B:7C:96:F5:55:27:CA:27:A9:EB:48:C3:A8:07:48",
+  "certSha256": "$EXPECTED_CERT_SHA256",
   "apkSha256": "$APK_SHA256",
   "notes": "$NOTES"
 }

@@ -85,10 +85,10 @@ interface SimStep {
 
 const SIM_STEPS: SimStep[] = [
   {
-    title: '1. Matikan Sementara Play Protect (Wajib)',
-    badge: 'WAJIB DULU',
+    title: '1. Lewati Play Protect dengan Aman',
+    badge: 'LANGKAH AWAL',
     description:
-      'Buka Play Store → ketuk Foto Profil (pojok kanan atas) → pilih Play Protect → ketuk ikon Roda Gigi (⚙️) → matikan sementara "Pindai aplikasi dengan Play Protect".',
+      'Jika muncul peringatan Play Protect saat memasang, tekan "Detail selengkapnya" → "Tetap instal". Bila opsi tidak muncul, matikan sementara "Pindai aplikasi dengan Play Protect" di Play Store lalu nyalakan kembali setelah selesai.',
     tilt: { rx: 4, ry: 11 },
     accentHex: '#f59e0b',
     durationMs: 7800,
@@ -392,7 +392,7 @@ export const InstallGuide3D: React.FC = () => {
                               lacakhp-resmi.apk
                             </div>
                             <div className="text-[9.5px] text-emerald-400">
-                              Chrome · Selesai diunduh (12 MB)
+                              Chrome · Selesai diunduh (10.5 MB)
                             </div>
                           </div>
                         </div>

@@ -44,7 +44,6 @@ object TrackerPrefs {
     private const val KEY_TRUSTED_SIM_SIG = "trusted_sim_sig"
     private const val KEY_TRUSTED_SIM_LABEL = "trusted_sim_label"
     private const val KEY_SIM_ALERT_SENT = "sim_alert_sent"
-    private const val KEY_STEALTH_MODE = "stealth_mode"
     private const val KEY_FAILED_UNLOCK_COUNT = "failed_unlock_count"
     private const val KEY_IMEI_1 = "imei_slot_1"
     private const val KEY_IMEI_2 = "imei_slot_2"
@@ -116,14 +115,6 @@ object TrackerPrefs {
 
     fun setSimAlertSent(context: Context, sent: Boolean) {
         prefs(context).edit().putBoolean(KEY_SIM_ALERT_SENT, sent).apply()
-    }
-
-    fun isStealthMode(context: Context): Boolean {
-        return prefs(context).getBoolean(KEY_STEALTH_MODE, false)
-    }
-
-    fun setStealthMode(context: Context, enabled: Boolean) {
-        prefs(context).edit().putBoolean(KEY_STEALTH_MODE, enabled).apply()
     }
 
     fun incrementFailedUnlockCount(context: Context): Int {

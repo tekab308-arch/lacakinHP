@@ -21,7 +21,7 @@ data class ApkIntegrityResult(
 object ApkIntegrityHelper {
 
     const val OFFICIAL_PRIMARY_SHA256 =
-        "e3100d61557b491f65e4b242cc432925273b7c96f55527ca27a9eb48c3a80748"
+        "50ae5a89c81b5fa0c9e1c7f2779430e57887e2ebb392eb75317708bab5bf2f93"
 
     private val OFFICIAL_TRUSTED_SHA256 = setOf(
         OFFICIAL_PRIMARY_SHA256

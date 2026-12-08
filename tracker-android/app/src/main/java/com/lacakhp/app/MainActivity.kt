@@ -88,8 +88,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var rowPermSim: LinearLayout
     private lateinit var tvPermSim: TextView
     private lateinit var btnPermSim: Button
-    private lateinit var tvPermStealth: TextView
-    private lateinit var btnPermStealth: Button
 
     private lateinit var sectionSmsConfig: LinearLayout
     private lateinit var btnToggleAdvanced: Button
@@ -260,8 +258,6 @@ class MainActivity : AppCompatActivity() {
         rowPermSim = findViewById(R.id.row_perm_sim)
         tvPermSim = findViewById(R.id.tv_perm_sim)
         btnPermSim = findViewById(R.id.btn_perm_sim)
-        tvPermStealth = findViewById(R.id.tv_perm_stealth)
-        btnPermStealth = findViewById(R.id.btn_perm_stealth)
 
         sectionSmsConfig = findViewById(R.id.section_sms_config)
         btnToggleAdvanced = findViewById(R.id.btn_toggle_advanced)
@@ -741,62 +737,6 @@ class MainActivity : AppCompatActivity() {
                 "Pengaturan Teknis (ID / Kunci / Server Relay) ▾"
             }
         }
-
-        btnPermStealth.setOnClickListener {
-            val currentlyStealth = TrackerPrefs.isStealthMode(this)
-            if (!currentlyStealth) {
-                AlertDialog.Builder(this)
-                    .setTitle("Aktifkan Mode Penyamaran (Stealth)?")
-                    .setMessage(
-                        "• Notifikasi pelacak disembunyikan dari layar kunci & diubah menjadi 'Layanan Sinkronisasi Sistem'.\n" +
-                            "• Ikon & nama aplikasi di daftar menu HP akan berubah menjadi 'Layanan Sistem' agar pencuri tidak curiga."
-                    )
-                    .setPositiveButton("Aktifkan Penyamaran") { _, _ ->
-                        requireDeviceCredential(
-                            "Aktifkan Mode Penyamaran",
-                            "Verifikasi PIN/Sidik Jari untuk menyamarkan ikon & notifikasi LacakHP."
-                        ) {
-                            applyStealthMode(true)
-                        }
-                    }
-                    .setNegativeButton("Batal", null)
-                    .show()
-            } else {
-                requireDeviceCredential(
-                    "Matikan Mode Penyamaran",
-                    "Verifikasi PIN/Sidik Jari untuk mengembalikan ikon & notifikasi LacakHP."
-                ) {
-                    applyStealthMode(false)
-                }
-            }
-        }
-    }
-
-    private fun applyStealthMode(enable: Boolean) {
-        TrackerPrefs.setStealthMode(this, enable)
-        try {
-            val defaultAlias = ComponentName(this, "com.lacakhp.app.DefaultLauncherAlias")
-            val stealthAlias = ComponentName(this, "com.lacakhp.app.StealthLauncherAlias")
-            packageManager.setComponentEnabledSetting(
-                stealthAlias,
-                if (enable) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                PackageManager.DONT_KILL_APP
-            )
-            packageManager.setComponentEnabledSetting(
-                defaultAlias,
-                if (enable) PackageManager.COMPONENT_ENABLED_STATE_DISABLED else PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                PackageManager.DONT_KILL_APP
-            )
-        } catch (e: Exception) {
-            Log.w("MainActivity", "Failed switching launcher alias: ${e.message}")
-        }
-        dispatchTrackerAction(TrackerService.ACTION_REFRESH_NOTIFICATION)
-        updatePermissionsUI()
-        Toast.makeText(
-            this,
-            if (enable) "Mode Penyamaran aktif: Aplikasi tampil sebagai 'Layanan Sistem'" else "Mode Penyamaran dimatikan",
-            Toast.LENGTH_LONG
-        ).show()
     }
 
     private fun saveCurrentInputs(): Boolean {
@@ -995,19 +935,6 @@ class MainActivity : AppCompatActivity() {
                 btnPermSim.alpha = 1f
                 btnPermSim.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#4F46E5"))
             }
-        }
-
-        val stealthActive = TrackerPrefs.isStealthMode(this)
-        if (stealthActive) {
-            tvPermStealth.text = "Aktif (Disamarkan jadi 'Layanan Sistem')"
-            tvPermStealth.setTextColor(Color.parseColor("#10B981"))
-            btnPermStealth.text = "✓ Tersamar"
-            btnPermStealth.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#059669"))
-        } else {
-            tvPermStealth.text = "Opsional (Tampil normal sebagai LacakHP)"
-            tvPermStealth.setTextColor(Color.parseColor("#94A3B8"))
-            btnPermStealth.text = "Samarkan"
-            btnPermStealth.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#4F46E5"))
         }
 
         val integrity = ApkIntegrityHelper.verify(this)

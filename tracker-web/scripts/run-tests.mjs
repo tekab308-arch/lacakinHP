@@ -203,7 +203,7 @@ try {
   );
   assert.equal(
     releaseMod.getProvisioningApkUrl('/lacakhp-resmi.apk'),
-    'https://lacakinhp110.my.id/lacakhp-resmi.apk'
+    releaseMod.OFFICIAL_GITHUB_APK_URL
   );
   assert.equal(
     releaseMod.getProvisioningApkUrl('https://github.com/tekab308-arch/lacakinHP/releases/download/v2.6/lacakhp-resmi.apk'),
@@ -215,8 +215,12 @@ try {
   );
 
   // 6b. Client-side APK ZIP & AndroidManifest.xml heuristic inspector (Anti-Hirudo / Anti-RAT check)
-  const officialApkPath = path.join(rootDir, 'public/lacakhp-resmi.apk');
-  if (fs.existsSync(officialApkPath)) {
+  const localReleaseApkCandidates = [
+    path.join(rootDir, 'public/lacakhp-resmi.apk'),
+    path.resolve(rootDir, '../tracker-android/app/build/outputs/apk/full/release/app-full-release.apk'),
+  ];
+  const officialApkPath = localReleaseApkCandidates.find((p) => fs.existsSync(p));
+  if (officialApkPath) {
     const apkBytes = fs.readFileSync(officialApkPath);
     const apkArrayBuf = apkBytes.buffer.slice(
       apkBytes.byteOffset,
@@ -352,7 +356,7 @@ try {
   );
 
   // Offline QR Provisioning SVG & Android Base64URL signature checksum verification
-  const certHex = 'E3:10:0D:61:55:7B:49:1F:65:E4:B2:42:CC:43:29:25:27:3B:7C:96:F5:55:27:CA:27:A9:EB:48:C3:A8:07:48';
+  const certHex = '50:AE:5A:89:C8:1B:5F:A0:C9:E1:C7:F2:77:94:30:E5:78:87:E2:EB:B3:92:EB:75:31:77:08:BA:B5:BF:2F:93';
   const b64UrlSig = qrMod.hexSha256ToBase64UrlNoPad(certHex);
   assert.equal(b64UrlSig.length, 43, '32-byte SHA-256 Base64URL without padding must be 43 chars');
   assert.equal(
@@ -362,16 +366,16 @@ try {
   );
   const provJson = JSON.stringify({
     'android.app.extra.PROVISIONING_DEVICE_ADMIN_COMPONENT_NAME': 'com.lacakhp.app/.TrackerAdminReceiver',
-    'android.app.extra.PROVISIONING_DEVICE_ADMIN_PACKAGE_DOWNLOAD_LOCATION': 'https://lacakinhp110.my.id/lacakhp-resmi.apk',
+    'android.app.extra.PROVISIONING_DEVICE_ADMIN_PACKAGE_DOWNLOAD_LOCATION': releaseMod.OFFICIAL_GITHUB_APK_URL,
     'android.app.extra.PROVISIONING_DEVICE_ADMIN_SIGNATURE_CHECKSUM': b64UrlSig,
   });
   const qrMatrix = qrMod.encodeQrMatrix(provJson);
-  assert.equal(qrMatrix.length, 65, '332-byte provisioning JSON must fit Version 12 (65x65) EC-L QR');
+  assert.equal(qrMatrix.length, 69, 'Provisioning JSON with GitHub Releases URL must fit Version 13 (69x69) EC-L QR');
   assert.equal(qrMatrix[0][0], true, 'Top-left finder corner must be dark');
   assert.equal(qrMatrix[6][6], true, 'Finder center/timing intersection must be dark');
   assert.equal(qrMatrix[qrMatrix.length - 8][8], true, 'Dark module must be set');
   const svgOut = qrMod.buildQrSvgPath(qrMatrix, 4);
-  assert.equal(svgOut.viewBoxSize, 73);
+  assert.equal(svgOut.viewBoxSize, 77);
   assert.ok(svgOut.pathD.startsWith('M4,4h1v1h-1z'));
 
   // Remote BLE Command (Web -> Android Nostr) E2EE + BIP-340 Schnorr signing verification

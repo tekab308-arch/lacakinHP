@@ -700,13 +700,14 @@ export const ArchitectureGuide: React.FC = () => {
           </div>
           <div>
             <h3 className="text-base font-bold text-slate-100 leading-snug">
-              Anti-Uninstall, Direct Boot, Stealth &amp; Deteksi Salah PIN
+              Anti-Uninstall, Direct Boot &amp; Deteksi Salah PIN
             </h3>
             <p className="text-[0.8125rem] sm:text-sm text-slate-200 mt-1.5 leading-relaxed">
               Administrator Perangkat mengunci tombol Uninstall dan mendeteksi
               percobaan salah PIN layar kunci (3x kirim ke Nostr, 5x kirim SMS
-              darurat). Mendukung Mode Penyamaran (<i>Stealth</i> menjadi{' '}
-              <b>Layanan Sistem</b>) serta Direct Boot sebelum PIN dibuka.
+              darurat), serta mendukung Direct Boot sebelum PIN dibuka pertama kali.
+              Mulai v2.8, fitur penyamaran ikon (<i>Stealth</i>) dihapus permanen agar
+              aplikasi 100% transparan dan ramah Play Protect.
             </p>
           </div>
         </SpotlightCard>
@@ -755,6 +756,12 @@ export const ArchitectureGuide: React.FC = () => {
               google: 'Mengunci perangkat dengan FRP (Factory Reset Protection)',
               lacakhp:
                 'Aplikasi terhapus wipe data (kecuali Device Owner Level 2 aktif); tetap andalkan FRP bawaan + riwayat jejak sebelum reset',
+            },
+            {
+              title: 'Pelacakan Jarak Dekat (< 2 Meter / Tanpa GPS)',
+              google: 'Mengandalkan jaringan Find My Device atau bunyikan dering jika online',
+              lacakhp:
+                'Mode Radar BLE Terenkripsi di portal web + Sirine Paksa saat sudah dekat di dalam gedung',
             },
           ].map((row) => (
             <div key={row.title} className="p-4 space-y-2 text-[0.8125rem]">
@@ -836,6 +843,17 @@ export const ArchitectureGuide: React.FC = () => {
                 <td className="py-3.5 px-4 text-slate-200">
                   Aplikasi terhapus oleh wipe data (kecuali Device Owner Level 2 aktif); tetap andalkan FRP bawaan +
                   riwayat jejak sebelum reset
+                </td>
+              </tr>
+              <tr>
+                <td className="py-3.5 px-4 font-semibold text-slate-100">
+                  Pelacakan Jarak Dekat (&lt; 2 Meter / Tanpa GPS)
+                </td>
+                <td className="py-3.5 px-4 text-slate-200">
+                  Mengandalkan jaringan Find My Device atau bunyikan dering jika online
+                </td>
+                <td className="py-3.5 px-4 text-emerald-200">
+                  Mode Radar BLE Terenkripsi di portal web + Sirine Paksa saat sudah dekat di dalam gedung
                 </td>
               </tr>
             </tbody>
@@ -1351,7 +1369,7 @@ export const ArchitectureGuide: React.FC = () => {
             onClick={() => setIsLegalModalOpen(true)}
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[0.8125rem] sm:text-sm font-bold shadow-lg shadow-emerald-500/15 transition min-h-[46px] touch-manipulation cursor-pointer"
           >
-            <span>Unduh APK Resmi v{releaseInfo.versionName} (lacakhp-resmi.apk)</span>
+            <span>Unduh APK Resmi v{releaseInfo.versionName} (GitHub Releases • ~10.5 MB)</span>
           </button>
           <div className="flex flex-wrap items-center gap-3 text-xs">
             <a

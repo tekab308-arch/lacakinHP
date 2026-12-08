@@ -142,7 +142,7 @@ class TrackerUnitTests {
 
         assertTrue(
             UpdateChecker.isOfficialCertSha256(
-                "E3:10:0D:61:55:7B:49:1F:65:E4:B2:42:CC:43:29:25:27:3B:7C:96:F5:55:27:CA:27:A9:EB:48:C3:A8:07:48"
+                "50:AE:5A:89:C8:1B:5F:A0:C9:E1:C7:F2:77:94:30:E5:78:87:E2:EB:B3:92:EB:75:31:77:08:BA:B5:BF:2F:93"
             )
         )
         assertFalse(

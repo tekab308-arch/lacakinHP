@@ -11,7 +11,6 @@ import {
   Copy,
   Check,
   Search,
-  Sparkles,
   ChevronDown,
 } from 'lucide-react';
 import {
@@ -248,30 +247,6 @@ export const ApkSecurityScanner: React.FC = () => {
     }
   };
 
-  const handleSelfAuditOfficialApk = async () => {
-    setScanState({
-      status: 'scanning',
-      fileName: `lacakhp-resmi.apk (Server Live v${releaseInfo.versionName})`,
-      fileSizeMb: '~11.65',
-    });
-    try {
-      const res = await fetch('/lacakhp-resmi.apk', { cache: 'no-store' });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const buf = await res.arrayBuffer();
-      await runBufferAnalysis(
-        buf,
-        `lacakhp-resmi.apk (v${releaseInfo.versionName})`,
-        buf.byteLength
-      );
-    } catch {
-      setScanState({
-        status: 'error',
-        errorMsg:
-          'Tidak dapat memuat /lacakhp-resmi.apk langsung. Silakan unduh APK terlebih dahulu lalu pilih filenya.',
-      });
-    }
-  };
-
   const cleanManualHash = manualHash.trim().toLowerCase();
   const isManualValid = isValidSha256Hex(cleanManualHash);
   const isManualOfficial =
@@ -366,15 +341,9 @@ export const ApkSecurityScanner: React.FC = () => {
               <ExternalLink className="w-3.5 h-3.5 shrink-0" />
             </a>
 
-            <button
-              type="button"
-              onClick={() => void handleSelfAuditOfficialApk()}
-              disabled={scanState.status === 'scanning'}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-50 border border-slate-700 text-xs font-semibold text-emerald-300 transition min-h-[38px] cursor-pointer"
-            >
-              <Sparkles className="w-3.5 h-3.5 shrink-0" />
-              <span>Uji Bedah APK Resmi Server</span>
-            </button>
+            <span className="text-[0.6875rem] text-slate-300">
+              Unduh dari GitHub Releases lalu jatuhkan file di bawah untuk bedah manifest lokal.
+            </span>
           </div>
 
           <button

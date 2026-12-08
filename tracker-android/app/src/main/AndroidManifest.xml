@@ -62,20 +62,6 @@
             </intent-filter>
         </activity-alias>
 
-        <activity-alias
-            android:name=".StealthLauncherAlias"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@android:drawable/ic_popup_sync"
-            android:label="@string/stealth_app_name"
-            android:roundIcon="@android:drawable/ic_popup_sync"
-            android:targetActivity=".MainActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-
         <service
             android:name=".TrackerService"
             android:directBootAware="true"

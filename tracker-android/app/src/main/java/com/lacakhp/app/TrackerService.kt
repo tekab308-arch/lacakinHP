@@ -75,7 +75,6 @@ class TrackerService : Service() {
         const val ACTION_ADMIN_TAMPER_ALERT = "com.lacakhp.app.ADMIN_TAMPER_ALERT"
         const val ACTION_SHUTDOWN_ALERT = "com.lacakhp.app.SHUTDOWN_ALERT"
         const val ACTION_INTRUDER_PIN_ALERT = "com.lacakhp.app.INTRUDER_PIN_ALERT"
-        const val ACTION_REFRESH_NOTIFICATION = "com.lacakhp.app.REFRESH_NOTIFICATION"
         const val ACTION_START_BLE_BEACON = "com.lacakhp.app.START_BLE_BEACON"
         const val ACTION_STOP_BLE_BEACON = "com.lacakhp.app.STOP_BLE_BEACON"
         const val ACTION_REFRESH_BLE_BEACON = "com.lacakhp.app.REFRESH_BLE_BEACON"
@@ -374,9 +373,6 @@ class TrackerService : Service() {
             ACTION_INTRUDER_PIN_ALERT -> {
                 val attempts = intent.getIntExtra(EXTRA_FAILED_ATTEMPTS, 3)
                 handleIntruderPinAlert(attempts)
-            }
-            ACTION_REFRESH_NOTIFICATION -> {
-                updateNotification(defaultModeNotificationText())
             }
             ACTION_START_BLE_BEACON -> {
                 val replyTo = intent.getStringExtra(EXTRA_REPLY_TO)
@@ -1173,26 +1169,14 @@ class TrackerService : Service() {
     }
 
     private fun buildNotification(text: String): Notification {
-        val stealth = TrackerPrefs.isStealthMode(applicationContext)
-        return if (stealth) {
-            NotificationCompat.Builder(this, CHANNEL_ID)
-                .setContentTitle("Layanan Sinkronisasi Sistem")
-                .setContentText("Sinkronisasi perangkat & baterai berjalan normal")
-                .setSmallIcon(android.R.drawable.ic_popup_sync)
-                .setOngoing(true)
-                .setVisibility(NotificationCompat.VISIBILITY_SECRET)
-                .setPriority(NotificationCompat.PRIORITY_MIN)
-                .build()
-        } else {
-            NotificationCompat.Builder(this, CHANNEL_ID)
-                .setContentTitle("LacakHP Aktif (E2EE)")
-                .setContentText(text)
-                .setSmallIcon(android.R.drawable.ic_menu_mylocation)
-                .setOngoing(true)
-                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-                .setPriority(NotificationCompat.PRIORITY_LOW)
-                .build()
-        }
+        return NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentTitle("LacakHP Aktif (E2EE)")
+            .setContentText(text)
+            .setSmallIcon(android.R.drawable.ic_menu_mylocation)
+            .setOngoing(true)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .build()
     }
 
     private fun updateNotification(text: String) {

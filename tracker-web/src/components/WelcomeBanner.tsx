@@ -46,8 +46,8 @@ interface WelcomeBannerProps {
 const INSTALL_STEPS = [
   {
     icon: <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0" />,
-    title: '1. Matikan Sementara Play Protect (Wajib)',
-    desc: 'Agar pemasangan tidak ditolak Android: buka Play Store → ketuk Foto Profil (pojok kanan atas) → Play Protect → ikon Pengaturan (⚙️) → matikan sementara "Pindai aplikasi dengan Play Protect". Setelah terinstal, Anda bisa menyalakannya kembali.',
+    title: '1. Lewati Play Protect dengan Aman',
+    desc: 'Saat peringatan Play Protect muncul, ketuk "Detail selengkapnya" → "Tetap instal". Bila opsi tersebut tidak muncul, matikan sementara "Pindai aplikasi dengan Play Protect" di Play Store (Setelan ⚙️), instal APK, lalu nyalakan lagi.',
   },
   {
     icon: <Download className="w-4 h-4 text-emerald-400 shrink-0" />,
@@ -211,7 +211,7 @@ export const WelcomeBanner: React.FC<WelcomeBannerProps> = ({
                       className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[0.8125rem] sm:text-sm font-bold shadow-lg shadow-emerald-500/20 transition min-h-[46px] cursor-pointer"
                     >
                       <Download className="w-4 h-4 shrink-0" />
-                      <span>Unduh APK Resmi (Internet + SMS)</span>
+                      <span>Unduh APK Resmi v{releaseInfo.versionName} (GitHub Releases)</span>
                     </button>
 
                     <motion.button
@@ -345,7 +345,7 @@ export const WelcomeBanner: React.FC<WelcomeBannerProps> = ({
                             </span>
                           </div>
                           <span className="font-mono text-xs text-slate-300 bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800 break-all tabular-nums">
-                            Versi Lengkap v{releaseInfo.versionName} (~12 MB) • Signature SHA-256: {shortCertFingerprint(releaseInfo.certSha256)} •{' '}
+                            Versi Lengkap v{releaseInfo.versionName} (~10.5 MB) • Signature SHA-256: {shortCertFingerprint(releaseInfo.certSha256)} •{' '}
                             <a
                               href={GITHUB_RELEASES_URL}
                               target="_blank"
@@ -438,8 +438,9 @@ export const WelcomeBanner: React.FC<WelcomeBannerProps> = ({
                               <b>Administrator Perangkat (Anti-Uninstall)</b> agar
                               aplikasi tidak bisa dihapus pencuri. Seluruh kode
                               LacakHP bersifat terbuka (<i>open-source</i>),
-                              dienkripsi Zero-Knowledge, dan telah diverifikasi dengan
-                              tanda tangan kriptografi SHA-256 resmi.
+                              dienkripsi Zero-Knowledge, mulai v2.8 menghapus mode penyamaran
+                              (<i>stealth</i>) demi transparansi penuh, serta ditandatangani
+                              kunci rilis permanen resmi LacakHP (SHA-256 dapat dicek publik).
                             </div>
                           </details>
 

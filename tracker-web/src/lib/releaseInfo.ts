@@ -35,6 +35,20 @@ const TRUSTED_DIRECT_APK_URLS = new Set([
 const GITHUB_RELEASE_APK_PREFIX =
   'https://github.com/tekab308-arch/lacakinHP/releases/';
 
+export const OFFICIAL_GITHUB_APK_URL =
+  'https://github.com/tekab308-arch/lacakinHP/releases/download/v2.8/lacakhp-resmi.apk';
+
+export const DEFAULT_RELEASE_INFO: ReleaseInfo = {
+  versionCode: 10,
+  versionName: '2.8',
+  apkUrl: OFFICIAL_GITHUB_APK_URL,
+  certSha256:
+    '50:AE:5A:89:C8:1B:5F:A0:C9:E1:C7:F2:77:94:30:E5:78:87:E2:EB:B3:92:EB:75:31:77:08:BA:B5:BF:2F:93',
+  apkSha256:
+    'b5930d433c2d158c8d6cf5815a7bc6818999f5c670d07262b30af6da0058fdb6',
+  notes: '',
+};
+
 export function isTrustedApkUrl(url: string): boolean {
   const clean = (url || '').trim();
   if (!clean || clean.includes('..') || /\s/.test(clean)) return false;
@@ -54,13 +68,13 @@ export function getProvisioningApkUrl(apkUrl: string): string {
   if (isTrustedApkUrl(clean) && clean.startsWith('https://')) {
     return clean;
   }
-  return 'https://lacakinhp110.my.id/lacakhp-resmi.apk';
+  return OFFICIAL_GITHUB_APK_URL;
 }
 
 export function triggerApkDownload(apkUrl: string): void {
   const target = isTrustedApkUrl(apkUrl)
     ? apkUrl.trim()
-    : '/lacakhp-resmi.apk';
+    : OFFICIAL_GITHUB_APK_URL;
   const link = document.createElement('a');
   link.href = target;
   if (isExternalApkUrl(target)) {
@@ -73,17 +87,6 @@ export function triggerApkDownload(apkUrl: string): void {
   link.click();
   document.body.removeChild(link);
 }
-
-export const DEFAULT_RELEASE_INFO: ReleaseInfo = {
-  versionCode: 9,
-  versionName: '2.7',
-  apkUrl: '/lacakhp-resmi.apk',
-  certSha256:
-    'E3:10:0D:61:55:7B:49:1F:65:E4:B2:42:CC:43:29:25:27:3B:7C:96:F5:55:27:CA:27:A9:EB:48:C3:A8:07:48',
-  apkSha256:
-    '2e421d43a8dd431072a198ccd5a3ff08f1739f5d038a1b836e1be8faac1488c5',
-  notes: '',
-};
 
 let cachedReleaseInfo: ReleaseInfo | null = null;
 let inflightPromise: Promise<ReleaseInfo> | null = null;
