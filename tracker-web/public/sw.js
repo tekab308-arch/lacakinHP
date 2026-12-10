@@ -1,15 +1,16 @@
 // LacakHP Service Worker — Network-First App-Shell Offline Fallback
 // Excludes dynamic metadata (/version.json, /community-relays.json) and legacy APK paths so updates stay fresh.
 
-const CACHE_NAME = 'lacakhp-shell-v1';
+const CACHE_NAME = 'lacakhp-shell-v2';
 
 const STATIC_SHELL_ASSETS = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
   '/icon-192.svg',
+  '/icon-192.png',
   '/icon-512.svg',
-  '/robots.txt'
+  '/apple-touch-icon.png'
 ];
 
 self.addEventListener('install', (event) => {
