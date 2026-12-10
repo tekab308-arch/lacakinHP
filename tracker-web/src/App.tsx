@@ -77,11 +77,10 @@ const OFFICIAL_WEB_HOSTS = new Set([
 ]);
 
 function isOfficialWebHost(hostname: string): boolean {
-  const h = hostname.toLowerCase();
+  const h = hostname.trim().toLowerCase().replace(/\.+$/, '');
   if (OFFICIAL_WEB_HOSTS.has(h)) return true;
   if (h.endsWith('-senarendy37-tekab308s-projects.vercel.app')) return true;
-  if (h.endsWith('.pages.dev') && (h.includes('lacakhp') || h.includes('lacakinhp'))) return true;
-  if (h.endsWith('.4everland.app') || h.endsWith('.on-fleek.app') || h.endsWith('.ipfs.dweb.link') || h.endsWith('.ipfs.io') || h.endsWith('.flk-ipfs.xyz')) return true;
+  if (h.endsWith('.lacakinhp.pages.dev') || h.endsWith('.lacakhp.pages.dev')) return true;
   return false;
 }
 
